@@ -147,7 +147,7 @@ function MatchScorecard() {
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="min-h-screen" style={{ background: '#FDF8E8' }}>
+    <div className={scoreView === 'hole' && course ? "ferda-immersive-page" : "min-h-screen"} style={{ background: '#FDF8E8' }}>
       {/* Back nav */}
       <div style={{ background: '#006747' }} className="px-3 py-1.5 flex items-center gap-2">
         <button onClick={() => navigate(href(base))} className="text-white opacity-75 active:opacity-50 text-lg leading-none">
@@ -162,7 +162,7 @@ function MatchScorecard() {
         <OverflowMenu />
       </div>
 
-      <TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} />
+      <div className="ferda-pulse-wrap"><TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} /></div>
       <div className="sticky top-0 z-20 shadow-sm [&>div]:!py-1.5 [&>div]:!text-xs [&>div>div]:!text-sm [&>div>div]:!mb-0">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
       </div>
@@ -254,9 +254,9 @@ function MatchScorecard() {
         </div>
       )}
 
-      <footer className="text-center text-[10px] font-body text-gray-400 py-1">
+      {scoreView === 'table' && <footer className="text-center text-[10px] font-body text-gray-400 py-1">
         Scores auto-saved · Updates every 10s
-      </footer>
+      </footer>}
     </div>
   )
 }
