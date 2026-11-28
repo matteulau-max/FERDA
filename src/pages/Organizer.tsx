@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { avatarUrl } from '../lib/avatar'
+import { QuestionnaireDraft } from '../components/QuestionnaireDraft'
 
 const PLANNING_URL = '/api/planning'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
@@ -38,6 +39,7 @@ export function Organizer() {
   const [expenseAmount, setExpenseAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [showQuestionnaire, setShowQuestionnaire] = useState(false)
 
   useEffect(() => {
     // Supabase magic-link redirects return a session in the URL fragment.
@@ -188,6 +190,11 @@ export function Organizer() {
       </section> : <>
         <div className="flex justify-end"><button className="text-sm underline" onClick={() => { sessionStorage.removeItem(sessionKey); setSession(null); setData(null) }}>Sign out</button></div>
         {data ? <>
+          <div className="flex gap-2">
+            <button type="button" aria-pressed={!showQuestionnaire} onClick={() => setShowQuestionnaire(false)} className={`rounded-lg px-4 py-2 text-sm border ${!showQuestionnaire ? 'bg-[#006747] text-white' : 'bg-white'}`}>Planning</button>
+            <button type="button" aria-pressed={showQuestionnaire} onClick={() => setShowQuestionnaire(true)} className={`rounded-lg px-4 py-2 text-sm border ${showQuestionnaire ? 'bg-[#006747] text-white' : 'bg-white'}`}>Questionnaire</button>
+          </div>
+          {showQuestionnaire ? <QuestionnaireDraft /> : <>
           <div className="grid grid-cols-2 gap-3">
             {([['Registrations', data.registrations?.length ?? 0], ['Tasks', data.tasks.length], ['Schedule items', data.schedule.length], ['Expenses', data.expenses.length]] as const).map(([label, count]) =>
               <div key={label} className="bg-white rounded-xl p-4 border"><p className="text-2xl font-bold text-[#006747]">{count}</p><p className="text-sm text-gray-600">{label}</p></div>)}
@@ -241,6 +248,7 @@ export function Organizer() {
             <button disabled={busy || !expenseDescription.trim() || !expenseCategory.trim() || !expenseAmount || !Number.isSafeInteger(Math.round(Number(expenseAmount) * 100)) || Number(expenseAmount) < 0} onClick={async () => { if (await write('addExpense', { category: expenseCategory, description: expenseDescription, estimatedCents: Math.round(Number(expenseAmount) * 100) })) { setExpenseDescription(''); setExpenseAmount('') } }} className="bg-[#006747] text-white px-4 py-2 rounded-lg disabled:opacity-50">Add budget item</button>
             <p className="text-xs text-gray-500 mt-2">Detailed allocations and payment reconciliation are coming next.</p>
           </section>
+        </>}
         </> : <p className="text-sm text-gray-500">Loading organizer workspace…</p>}
       </>}
     </main>
