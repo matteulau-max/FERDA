@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import mapData from '../../data/gps-map.json'
 import aerialData from '../../data/gps-aerial.json'
@@ -22,6 +22,21 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const [manual, setManual] = useState<ManualWind>({ enabled: false, speed: '10', direction: '0' })
   const manualValid = manual.speed.trim() !== '' && manual.direction.trim() !== '' && Number.isFinite(Number(manual.speed)) && Number(manual.speed) >= 0 && Number(manual.speed) <= 100 && Number.isFinite(Number(manual.direction)) && Number(manual.direction) >= 0 && Number(manual.direction) <= 360
   const wind = manual.enabled ? manualValid ? { speed: Number(manual.speed), direction: Number(manual.direction) } : null : weather.fresh ? weather.data : null
+  const [camera, setCamera] = useState({x:0,y:0,z:1})
+  const cameraRef = useRef(camera)
+  const fingers = useRef(new Map<number, {x:number,y:number}>())
+  const gesture = useRef(false)
+  const startPoint = useRef<{x:number,y:number} | null>(null)
+  function moveCamera(next: {x:number,y:number,z:number}) {
+    const z = Math.max(.8, Math.min(4,next.z))
+    const bounded = {z,x:Math.max(-360*z,Math.min(360*z,next.x)),y:Math.max(-460*z,Math.min(460*z,next.y))}
+    cameraRef.current = bounded; setCamera(bounded)
+  }
+  const resetCamera = () => moveCamera({x:0,y:0,z:1})
+  function zoomAt(factor:number, x=180, y=230) {
+    const c = cameraRef.current, z = Math.max(.8,Math.min(4,c.z*factor)), f=z/c.z
+    moveCamera({z,x:x-(x-c.x)*f,y:y-(y-c.y)*f})
+  }
   const [target, setTarget] = useState<Coordinate | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [greenView, setGreenView] = useState(false)
@@ -61,7 +76,8 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const selectedPoint = project(selected), greenPoint = project(hole.center), teePoint = project(line[0])
   const userPoint = user ? project(user) : null
   const greenYards = user ? greenDistances(user, hole.center, hole.outline) : null
-  const yardage = user ? Math.round(distanceYards(user, selected)) : null
+  const yardage = Math.round(distanceYards(shotOrigin, selected))
+  const originPoint = userPoint ?? teePoint
   const path = (ring: Coordinate[]) => ring.map((p, i) => `${i ? 'L' : 'M'}${project(p).map(v => v.toFixed(2)).join(',')}`).join(' ') + ' Z'
   const nearbyLayers = useMemo(() => data.layers.filter(layer => layer.polygons.some(poly => poly[0].some(p => {
     const q = project(p); return q[0] > -150 && q[0] < 510 && q[1] > -150 && q[1] < 610
@@ -73,17 +89,55 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     dialog.current?.showModal()
     return () => { document.body.style.overflow = previous }
   }, [expanded])
-  useEffect(() => { setTarget(null); setGreenView(false) }, [hole.number])
-  function pick(event: MouseEvent<SVGSVGElement>) {
-    if (teePreview) return
-    const svg = event.currentTarget, matrix = svg.getScreenCTM()
-    if (!matrix) return
-    const p = svg.createSVGPoint(); p.x = event.clientX; p.y = event.clientY
-    const q = p.matrixTransform(matrix.inverse())
-    setTarget(projection.unproject([Math.max(0, Math.min(360, q.x)), Math.max(0, Math.min(460, q.y))]))
+  useEffect(() => { setTarget(null); setGreenView(false); resetCamera() }, [hole.number])
+  function svgPoint(svg: SVGSVGElement, x:number,y:number) {
+    const matrix=svg.getScreenCTM()
+    if (!matrix) return null
+    const p=svg.createSVGPoint(); p.x=x; p.y=y
+    return p.matrixTransform(matrix.inverse())
+  }
+  function down(event: PointerEvent<SVGSVGElement>) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const p=svgPoint(event.currentTarget,event.clientX,event.clientY)
+    if (!p) return
+    if (!fingers.current.size) { gesture.current=false; startPoint.current={x:p.x,y:p.y} }
+    else gesture.current=true
+    fingers.current.set(event.pointerId,{x:p.x,y:p.y})
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function move(event: PointerEvent<SVGSVGElement>) {
+    const old=fingers.current.get(event.pointerId)
+    const p=svgPoint(event.currentTarget,event.clientX,event.clientY)
+    if (!old || !p) return
+    const other=[...fingers.current.entries()].find(([id])=>id!==event.pointerId)?.[1]
+    const c=cameraRef.current
+    if (other) {
+      gesture.current=true
+      const before=Math.hypot(old.x-other.x,old.y-other.y)
+      const after=Math.hypot(p.x-other.x,p.y-other.y)
+      const z=Math.max(.8,Math.min(4,c.z*(before>1?after/before:1))), f=z/c.z
+      const mx=(old.x+other.x)/2, my=(old.y+other.y)/2
+      moveCamera({z,x:(p.x+other.x)/2-(mx-c.x)*f,y:(p.y+other.y)/2-(my-c.y)*f})
+    } else {
+      const start=startPoint.current
+      if (start && Math.hypot(p.x-start.x,p.y-start.y)>5) gesture.current=true
+      if (gesture.current) moveCamera({z:c.z,x:c.x+p.x-old.x,y:c.y+p.y-old.y})
+    }
+    fingers.current.set(event.pointerId,{x:p.x,y:p.y})
+  }
+  function up(event: PointerEvent<SVGSVGElement>) {
+    if (!fingers.current.has(event.pointerId)) return
+    if (event.type==='pointerup' && !gesture.current && fingers.current.size===1) {
+      const p=svgPoint(event.currentTarget,event.clientX,event.clientY), c=cameraRef.current
+      if (p) {
+        const x=(p.x-c.x)/c.z,y=(p.y-c.y)/c.z
+        if(x>=0 && x<=360 && y>=0 && y<=460) setTarget(projection.unproject([x,y]))
+      }
+    }
+    fingers.current.delete(event.pointerId)
+    if (!fingers.current.size) startPoint.current=null
   }
   function key(event: KeyboardEvent<SVGSVGElement>) {
-    if (teePreview) return
     const offsets: Record<string, number[]> = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }
     const delta = offsets[event.key]
     if (delta) { event.preventDefault(); setTarget(projection.unproject([Math.max(0, Math.min(360, selectedPoint[0] + delta[0])), Math.max(0, Math.min(460, selectedPoint[1] + delta[1]))])) }
@@ -97,7 +151,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     const route = line.map(p => project(p).join(',')).join(' ')
     const visibleTee = teePoint[1] > 0 && teePoint[1] < 460
 
-    return <svg className="rf-hole-svg" viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onClick={pick} onKeyDown={key}>
+    return <svg className="rf-hole-svg" viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
       <title>{courseName} · Hole {hole.number}</title>
       <defs>
         <pattern id={`${id}-grass`} width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#476d40" /><path d="M1 2l1-1 M4 5l1-1" stroke="#72945b" strokeWidth=".4" opacity=".45" /></pattern>
@@ -110,9 +164,9 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         </mask>
         <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#071710" stopOpacity=".42" /><stop offset=".3" stopColor="#071710" stopOpacity="0" /><stop offset=".85" stopColor="#071710" stopOpacity="0" /><stop offset="1" stopColor="#071710" stopOpacity=".5" /></linearGradient>
       </defs>
-      <g>
+      <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.z})`}>
       <rect x="-1000" y="-1000" width="2360" height="2460" fill={terrain || imageFailed || !aerial ? `url(#${id}-grass)` : '#354c32'} />
-      {(terrain || imageFailed) && nearbyLayers.map((layer, i) => <g key={i} fill={fills[layer.kind]} stroke="#304b2b" strokeWidth="0.7" filter={`url(#${id}-relief)`}>{layer.polygons.map((poly, j) => <path key={j} d={poly.map(path).join(' ')} fillRule="evenodd" />)}{['fairway', 'green', 'tee'].includes(layer.kind) && layer.polygons.map((poly, j) => <path key={`stripe-${j}`} d={poly.map(path).join(' ')} fill={`url(#${id}-mown)`} stroke="none" fillRule="evenodd" />)}</g>)}
+      {(terrain || imageFailed || !aerial) && nearbyLayers.map((layer, i) => <g key={i} fill={fills[layer.kind]} stroke="#304b2b" strokeWidth="0.7" filter={`url(#${id}-relief)`}>{layer.polygons.map((poly, j) => <path key={j} d={poly.map(path).join(' ')} fillRule="evenodd" />)}{['fairway', 'green', 'tee'].includes(layer.kind) && layer.polygons.map((poly, j) => <path key={`stripe-${j}`} d={poly.map(path).join(' ')} fill={`url(#${id}-mown)`} stroke="none" fillRule="evenodd" />)}</g>)}
       {!terrain && aerial && !imageFailed && <image href={aerial.image} x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform={transform} onError={() => { if (aerial.image === detail.image) setFailedDetail(detail.image); else setImageFailed(true) }} />}
       <rect width="360" height="460" fill="#071710" opacity={compact ? 0 : .7} mask={`url(#${id}-focus)`} pointerEvents="none" />
       {!compact && <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />}
@@ -130,15 +184,17 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         <circle cx={userPoint[0]} cy={userPoint[1]} r="6" fill="#267aca" stroke="white" strokeWidth="2.5" />
         <text x={userPoint[0]} y={userPoint[1] + 21} textAnchor="middle" className="rf-map-label">YOU</text>
       </>}
-      {target && <g stroke="white" strokeWidth="1.5"><circle cx={selectedPoint[0]} cy={selectedPoint[1]} r="11" fill="#0e241b" fillOpacity=".55" /><path d={`M${selectedPoint[0]-11},${selectedPoint[1]}h22 M${selectedPoint[0]},${selectedPoint[1]-11}v22`} /></g>}
+      {target && <><path d={`M${originPoint.join(",")} L${selectedPoint.join(",")} L${greenPoint.join(",")}`} fill="none" stroke="white" strokeWidth={2/camera.z} strokeDasharray={`${5/camera.z} ${3/camera.z}`} /><g stroke="white" strokeWidth="1.5"><circle cx={selectedPoint[0]} cy={selectedPoint[1]} r="11" fill="#0e241b" fillOpacity=".55" /><path d={`M${selectedPoint[0]-11},${selectedPoint[1]}h22 M${selectedPoint[0]},${selectedPoint[1]-11}v22`} /></g></>}
+      {target && [[originPoint,selectedPoint,yardage],[selectedPoint,greenPoint,Math.round(distanceYards(target,hole.center))]].map(([a,b,n],i)=>{ const p=a as number[],q=b as number[]; return <g key={i} transform={`translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) scale(${1/camera.z})`} pointerEvents="none"><rect x="-25" y="-12" width="50" height="24" rx="12" fill="#14271e" stroke="white"/><text y="5" textAnchor="middle" fill="white" fontSize="13" fontWeight="700">{n as number}</text></g>})}
       </g>
       <g transform="translate(332 27)" stroke="white" fill="white"><line x2={projection.north[0] * 13} y2={projection.north[1] * 13} strokeWidth="2" /><circle r="2" /><text x={projection.north[0] * 22} y={projection.north[1] * 22 + 3} textAnchor="middle" stroke="none" fontSize="10">N</text></g>
-      {userPoint && yardage !== null && <g transform={`translate(${Math.max(35, Math.min(325,(userPoint[0]+selectedPoint[0])/2))},${Math.max(30,Math.min(425,(userPoint[1]+selectedPoint[1])/2))})`}><rect x="-29" y="-14" width="58" height="28" rx="14" fill="#11221c" stroke="white" /><text textAnchor="middle" y="5" fill="white" fontSize="15" fontWeight="700">{yardage}</text></g>}
+      {userPoint && !target && <g transform={`translate(${Math.max(35, Math.min(325,(userPoint[0]+selectedPoint[0])/2))},${Math.max(30,Math.min(425,(userPoint[1]+selectedPoint[1])/2))})`}><rect x="-29" y="-14" width="58" height="28" rx="14" fill="#11221c" stroke="white" /><text textAnchor="middle" y="5" fill="white" fontSize="15" fontWeight="700">{yardage}</text></g>}
       <text x="14" y="442" opacity="0" fontSize="10" fill="white">{terrain || imageFailed ? 'Illustrated · mapped features' : 'Aerial'} · {greenView ? 'Green view' : 'Selected hole'} · Hole {hole.number}</text>
     </svg>
   }
   function overlay(large = false) {
     return <>
+      <div className="rf-pan-tools" aria-label="Map zoom controls"><button aria-label="Zoom in" onClick={()=>zoomAt(1.25)}>+</button><button aria-label="Zoom out" onClick={()=>zoomAt(.8)}>−</button><button aria-label="Reset map position" onClick={resetCamera}>⟳</button></div>
       {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
         <span aria-hidden="true" style={{ transform: `rotate(${mapWindRotation}deg)` }}>{wind ? wind.speed < 0.5 ? '○' : '↑' : '—'}</span>
         <b>{wind ? `${Math.round(wind.speed)} mph` : 'Wind —'} · {weather.fresh && weather.data ? `${Math.round(weather.data.temperature)}°F` : '—°F'}</b>
@@ -149,7 +205,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         <small>{teePreview ? `${teePreview.name} tees` : 'GPS · yards'}</small>
         {teePreview ? <><strong>{teePreview.yards}<em> yd</em></strong>{!compact && <small>Scorecard</small>}</> : <>{(['back', 'center', 'front'] as const).map(k => <div key={k} className={k === 'center' ? 'rf-hud-middle' : ''}><span>{k === 'center' ? 'Middle' : k === 'back' ? 'Back' : 'Front'}</span><b>{greenYards?.[k] != null ? Math.round(greenYards[k]!) : '—'}</b></div>)}{!greenYards && <small>Waiting for GPS</small>}</>}
       </div>
-      {!teePreview && target && <div className="rf-map-target-hud"><small>To target</small><strong>{yardage ?? '—'} yd</strong><small>Then {Math.round(distanceYards(target, hole.center))} yd to middle</small><button onClick={() => setTarget(null)}>Reset target</button></div>}
+      {target && <div className="rf-map-target-hud"><small>{user ? "GPS" : "Mapped tee"} to target</small><strong>{yardage} yd</strong><small>Then {Math.round(distanceYards(target, hole.center))} yd to middle</small><button onClick={() => setTarget(null)}>Reset target</button></div>}
     </>
   }
   function controls() {
@@ -162,13 +218,13 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }
   return <section className={`rf-hole-map${compact ? " rf-map-compact" : ""}`} aria-label="Hole map">
     <div className="rf-map-heading"><span>HOLE {hole.number} <small>GPS MAP</small></span><button onClick={() => setExpanded(true)} aria-label="Expand hole map">Expand ↗</button></div>
-    <div className="rf-map-stage">{map()}{overlay()}{!compact && <button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button>}</div>{!compact && <>{conditions()}{controls()}</>}
+    <div className="rf-map-stage">{map()}{overlay()}{!compact && <button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView); resetCamera() }}>{greenView ? 'Whole hole' : 'Focus green'}</button>}</div>{!compact && <>{conditions()}{controls()}</>}
     {!compact && <p className="rf-map-hint">{teePreview ? 'Selected tee yardage shown above' : 'Tap a landing spot to measure'}{!position ? ' · Course overview' : ' · Blue circle shows GPS uncertainty'}</p>}
     {aerial && !terrain && !imageFailed && <p className="rf-map-credit"><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer" target="_blank" rel="noopener noreferrer">Aerial: USDA / USGS</a> · Historical imagery</p>}
     {expanded && createPortal(<dialog ref={dialog} className="rf-map-dialog" onCancel={e => { e.preventDefault(); setExpanded(false) }}>
       <div className="rf-map-heading"><span>{courseName} · Hole {hole.number}</span><button autoFocus onClick={() => setExpanded(false)}>Close map</button></div>
         <div className="rf-map-stage">{map(true)}{overlay(true)}<button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button></div>{conditions(true)}{controls()}
-      <p className="rf-map-hint">{teePreview ? 'Course overview · Enable GPS for target distances' : 'Tap a landing spot'} · Camera slope remains aimed at the green’s middle.</p>
+      <p className="rf-map-hint">{teePreview ? 'Tap any point · Distances from mapped tee' : 'Tap a landing spot'} · Camera slope remains aimed at the green’s middle.</p>
       <p className="rf-map-hint">{aerial ? 'Historical aerial imagery: USDA / USGS · ' : ''}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · OpenGolfAPI</p>
     </dialog>, document.body)}
   </section>
