@@ -149,7 +149,7 @@ function MatchScorecard() {
   return (
     <div className={scoreView === 'hole' && course ? "ferda-immersive-page" : "min-h-screen"} style={{ background: '#FDF8E8' }}>
       {/* Back nav */}
-      <div style={{ background: '#006747' }} className="px-3 py-1.5 flex items-center gap-2">
+      <div style={{ background: '#006747' }} className="ferda-match-header px-3 py-1.5 flex items-center gap-2">
         <button onClick={() => navigate(href(base))} className="text-white opacity-75 active:opacity-50 text-lg leading-none">
           ←
         </button>
@@ -163,10 +163,10 @@ function MatchScorecard() {
       </div>
 
       <div className="ferda-pulse-wrap"><TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} /></div>
-      <div className="sticky top-0 z-20 shadow-sm [&>div]:!py-1.5 [&>div]:!text-xs [&>div>div]:!text-sm [&>div>div]:!mb-0">
+      <div className="ferda-match-status sticky top-0 z-20 shadow-sm">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
       </div>
-      <div className="mx-auto flex max-w-xl gap-1 px-2 pt-1" role="tablist" aria-label="Scoring display">
+      <div className="ferda-view-tabs mx-auto flex max-w-xl gap-1 px-2 pt-1" role="tablist" aria-label="Scoring display">
         <button type="button" role="tab" aria-selected={scoreView === 'hole'} onClick={() => setScoreView('hole')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'hole' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Hole view</button>
         <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
       </div>
