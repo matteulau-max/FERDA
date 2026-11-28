@@ -25,17 +25,31 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const [target, setTarget] = useState<Coordinate | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [greenView, setGreenView] = useState(false)
-  const [terrain, setTerrain] = useState(!compact || !aerialData[courseId as keyof typeof aerialData])
+  const [terrain, setTerrain] = useState(!compact)
   const [rings, setRings] = useState(!compact)
   const [carry, setCarry] = useState(175)
   const [imageFailed, setImageFailed] = useState(false)
   const uniqueId = useId().replace(/:/g, '')
-  const aerial = aerialData[courseId as keyof typeof aerialData]
+  const bundledAerial = aerialData[courseId as keyof typeof aerialData]
+  const [failedDetail, setFailedDetail] = useState<string | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const user = position ? [position.longitude, position.latitude] : null
   // Frame follows the golfer, but tapping a target does not change the scale under their finger.
   const projection = useMemo(() => holeMapProjection(line, hole.outline, !greenView && user ? [user] : [], greenView ? [hole.center] : undefined), [line, hole.outline, position?.longitude, position?.latitude, greenView])
   const project = projection.project
+  // Request a high-resolution image of the current hole, not the entire course.
+  const detail = useMemo(() => {
+    const frame = holeMapProjection(line, hole.outline)
+    const corners = [[0,0],[360,0],[0,460],[360,460]].map(p => frame.unproject(p))
+    const xs = corners.map(p => p[0]), ys = corners.map(p => p[1])
+    const cx = (Math.min(...xs)+Math.max(...xs))/2, cy = (Math.min(...ys)+Math.max(...ys))/2
+    const half = Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/2 + .0005
+    const extent = {xmin:cx-half,ymin:cy-half,xmax:cx+half,ymax:cy+half}
+    const bbox = [extent.xmin,extent.ymin,extent.xmax,extent.ymax].join(",")
+    return {extent,image: `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=1400,1400&format=jpg&f=image`}
+  }, [line,hole.outline])
+  const aerial = compact && failedDetail !== detail.image ? detail : bundledAerial
+  useEffect(() => { setImageFailed(false) }, [aerial?.image])
   const selected = target ?? hole.center
   const shotOrigin = user ?? line[0]
   const heading = distanceYards(shotOrigin, selected) >= 1 ? bearing(shotOrigin, selected) : null
@@ -81,7 +95,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     const tl = project([e.xmin, e.ymax]), tr = project([e.xmax, e.ymax]), bl = project([e.xmin, e.ymin])
     const transform = `matrix(${tr[0]-tl[0]} ${tr[1]-tl[1]} ${bl[0]-tl[0]} ${bl[1]-tl[1]} ${tl[0]} ${tl[1]})`
     const route = line.map(p => project(p).join(',')).join(' ')
-    const visibleTee = teePoint[1] > 20 && teePoint[1] < 435
+    const visibleTee = teePoint[1] > 0 && teePoint[1] < 460
 
     return <svg className="rf-hole-svg" viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onClick={pick} onKeyDown={key}>
       <title>{courseName} · Hole {hole.number}</title>
@@ -97,16 +111,16 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#071710" stopOpacity=".42" /><stop offset=".3" stopColor="#071710" stopOpacity="0" /><stop offset=".85" stopColor="#071710" stopOpacity="0" /><stop offset="1" stopColor="#071710" stopOpacity=".5" /></linearGradient>
       </defs>
       <g>
-      <rect x="-1000" y="-1000" width="2360" height="2460" fill={terrain || imageFailed ? `url(#${id}-grass)` : '#354c32'} />
+      <rect x="-1000" y="-1000" width="2360" height="2460" fill={terrain || imageFailed || !aerial ? `url(#${id}-grass)` : '#354c32'} />
       {(terrain || imageFailed) && nearbyLayers.map((layer, i) => <g key={i} fill={fills[layer.kind]} stroke="#304b2b" strokeWidth="0.7" filter={`url(#${id}-relief)`}>{layer.polygons.map((poly, j) => <path key={j} d={poly.map(path).join(' ')} fillRule="evenodd" />)}{['fairway', 'green', 'tee'].includes(layer.kind) && layer.polygons.map((poly, j) => <path key={`stripe-${j}`} d={poly.map(path).join(' ')} fill={`url(#${id}-mown)`} stroke="none" fillRule="evenodd" />)}</g>)}
-      {!terrain && aerial && !imageFailed && <image href={aerial.image} x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform={transform} onError={() => setImageFailed(true)} />}
-      <rect width="360" height="460" fill="#071710" opacity={compact ? .16 : .7} mask={`url(#${id}-focus)`} pointerEvents="none" />
+      {!terrain && aerial && !imageFailed && <image href={aerial.image} x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform={transform} onError={() => { if (aerial.image === detail.image) setFailedDetail(detail.image); else setImageFailed(true) }} />}
+      <rect width="360" height="460" fill="#071710" opacity={compact ? 0 : .7} mask={`url(#${id}-focus)`} pointerEvents="none" />
       {!compact && <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />}
       {rings && !teePreview && !greenView && <g fill="none" stroke="#e5f3c5" strokeWidth="1" opacity=".8" pointerEvents="none">{[50, 100, 150, 200, 250].map(yards => {
         const origin = userPoint ?? teePoint, radius = yards * .9144 * projection.scale
         return <g key={yards}><circle cx={origin[0]} cy={origin[1]} r={radius} strokeDasharray="3 5" /><text x={origin[0] + 7} y={origin[1] - radius + 11} fill="white" stroke="#243b2b" strokeWidth="2.5" paintOrder="stroke" fontSize="10">{yards} yd</text></g>
       })}<circle cx={(userPoint ?? teePoint)[0]} cy={(userPoint ?? teePoint)[1]} r={carry * .9144 * projection.scale} stroke="#e4ed8d" strokeWidth="2" /><text x={(userPoint ?? teePoint)[0] - 7} y={(userPoint ?? teePoint)[1] - carry * .9144 * projection.scale - 5} textAnchor="end" fill="#f5ffc4" stroke="#243b2b" strokeWidth="3" paintOrder="stroke" fontSize="11">Carry {carry}</text></g>}
-      <polyline points={route} stroke="white" strokeWidth="1.2" strokeDasharray="3 6" fill="none" opacity=".65" />
+      <polyline points={route} stroke="white" strokeWidth={compact ? 1.8 : 1.2} strokeDasharray="3 6" fill="none" opacity=".85" />
       <path d={path(hole.outline)} fill="#b8d86c" fillOpacity=".12" stroke="#d7ed9a" strokeWidth="1.1" />
       {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
       <g transform={`translate(${greenPoint[0]},${greenPoint[1]})`}><circle r="5" fill="#122b20" stroke="white" strokeWidth="1.5" /><path d="M0,0 V-21 L13,-17 L0,-13" fill="#d2ed77" stroke="#d2ed77" strokeWidth="1.4" /></g>
