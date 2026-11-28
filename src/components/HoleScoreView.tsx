@@ -29,8 +29,9 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
   const holes = [...course.holes].sort((a, b) => a.number - b.number)
   const index = holes.findIndex(h => h.number === holeNumber)
 
-  return <div className="mx-auto max-w-xl space-y-1 px-2 pb-2 pt-1">
-    <div className="flex items-center justify-between rounded-xl bg-[#123d31] px-3 py-1 text-white">
+  return <div className="ferda-immersive-hole">
+    <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={distanceChanged} /></div>
+    <div className="ferda-hole-nav flex items-center justify-between rounded-xl bg-[#123d31] px-3 py-1 text-white">
       <button className="min-h-11 rounded-lg px-3 text-2xl text-white disabled:opacity-30" disabled={index <= 0} onClick={() => onHoleChange(-1)} aria-label="Previous hole">‹</button>
       <div className="text-center">
         <p className="font-serif text-base font-bold tabular-nums">Hole {hole.number}</p>
@@ -40,7 +41,7 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
       <button className="min-h-11 rounded-lg px-3 text-2xl text-white disabled:opacity-30" disabled={index >= holes.length - 1} onClick={() => onHoleChange(1)} aria-label="Next hole">›</button>
     </div>
 
-    <section className="grid grid-cols-2 gap-1" aria-label={`Scores for hole ${hole.number}`}>
+    <div className="ferda-score-tray"><section className="grid grid-cols-2 gap-1" aria-label={`Scores for hole ${hole.number}`}>
       <h2 className="sr-only">Enter scores</h2>
       {sides.map(side => <div key={side.key} className="overflow-hidden rounded-xl border border-[#e8e5d8] bg-white shadow-sm">
         <p className="bg-[#e8f5ef] px-2 py-1 truncate text-[10px] font-bold uppercase tracking-wide text-[#006747]">{side.name}</p>
@@ -73,11 +74,7 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
       
     </section>
 
-    <div className="overflow-hidden rounded-xl border border-[#e8e5d8] bg-white">
-      <GolfGps embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={distanceChanged} />
-    </div>
-
-    {onOpenRangefinder && <button type="button" onClick={onOpenRangefinder} className="w-full min-h-10 rounded-lg border border-[#c5dacc] bg-white text-xs font-semibold text-[#006747]">Camera slope ↗</button>}
+    <div className="ferda-tray-footer"><span>Gross scores · dots = handicap strokes</span>{onOpenRangefinder && <button type="button" onClick={onOpenRangefinder} className="min-h-11 px-3 text-xs font-semibold text-white">Slope ↗</button>}</div></div>
 
   </div>
 }
