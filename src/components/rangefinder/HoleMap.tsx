@@ -11,10 +11,10 @@ import { CourseWeather, type ManualWind } from './CourseWeather'
 
 type Layer = { kind: string; polygons: Coordinate[][][] }
 type MapData = { lines: Record<string, Coordinate[]>; layers: Layer[] }
-type Props = { mapOverride?: MapData; lastHole: number; teeLabel: string; scorecardYards: number | null; onHoleChange: (delta: number) => void; teePreview?: { name: string; yards: number }; courseId: string; courseName: string; hole: { number: number; center: Coordinate; outline: Coordinate[] }; position: { longitude: number; latitude: number; accuracy: number } | null }
+type Props = { compact?: boolean; mapOverride?: MapData; lastHole: number; teeLabel: string; scorecardYards: number | null; onHoleChange: (delta: number) => void; teePreview?: { name: string; yards: number }; courseId: string; courseName: string; hole: { number: number; center: Coordinate; outline: Coordinate[] }; position: { longitude: number; latitude: number; accuracy: number } | null }
 const fills: Record<string, string> = { fairway: '#70a453', green: '#9cc76c', tee: '#88b75e', bunker: '#eeddb2', water_hazard: '#579cac' }
 
-export function HoleMap({ mapOverride, lastHole, courseId, courseName, hole, position, teePreview, teeLabel, scorecardYards, onHoleChange }: Props) {
+export function HoleMap({ compact = false, mapOverride, lastHole, courseId, courseName, hole, position, teePreview, teeLabel, scorecardYards, onHoleChange }: Props) {
   const data = mapOverride ?? (mapData as Record<string, MapData>)[courseId]
   const line = data.lines[String(hole.number)]
   const weather = useCourseWeather(courseId, data.lines['1'][0])
@@ -25,8 +25,8 @@ export function HoleMap({ mapOverride, lastHole, courseId, courseName, hole, pos
   const [target, setTarget] = useState<Coordinate | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [greenView, setGreenView] = useState(false)
-  const [terrain, setTerrain] = useState(true)
-  const [rings, setRings] = useState(true)
+  const [terrain, setTerrain] = useState(!compact || !aerialData[courseId as keyof typeof aerialData])
+  const [rings, setRings] = useState(!compact)
   const [carry, setCarry] = useState(175)
   const [imageFailed, setImageFailed] = useState(false)
   const uniqueId = useId().replace(/:/g, '')
@@ -100,8 +100,8 @@ export function HoleMap({ mapOverride, lastHole, courseId, courseName, hole, pos
       <rect x="-1000" y="-1000" width="2360" height="2460" fill={terrain || imageFailed ? `url(#${id}-grass)` : '#354c32'} />
       {(terrain || imageFailed) && nearbyLayers.map((layer, i) => <g key={i} fill={fills[layer.kind]} stroke="#304b2b" strokeWidth="0.7" filter={`url(#${id}-relief)`}>{layer.polygons.map((poly, j) => <path key={j} d={poly.map(path).join(' ')} fillRule="evenodd" />)}{['fairway', 'green', 'tee'].includes(layer.kind) && layer.polygons.map((poly, j) => <path key={`stripe-${j}`} d={poly.map(path).join(' ')} fill={`url(#${id}-mown)`} stroke="none" fillRule="evenodd" />)}</g>)}
       {!terrain && aerial && !imageFailed && <image href={aerial.image} x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform={transform} onError={() => setImageFailed(true)} />}
-      <rect width="360" height="460" fill="#071710" opacity=".7" mask={`url(#${id}-focus)`} pointerEvents="none" />
-      <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />
+      <rect width="360" height="460" fill="#071710" opacity={compact ? .16 : .7} mask={`url(#${id}-focus)`} pointerEvents="none" />
+      {!compact && <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />}
       {rings && !teePreview && !greenView && <g fill="none" stroke="#e5f3c5" strokeWidth="1" opacity=".8" pointerEvents="none">{[50, 100, 150, 200, 250].map(yards => {
         const origin = userPoint ?? teePoint, radius = yards * .9144 * projection.scale
         return <g key={yards}><circle cx={origin[0]} cy={origin[1]} r={radius} strokeDasharray="3 5" /><text x={origin[0] + 7} y={origin[1] - radius + 11} fill="white" stroke="#243b2b" strokeWidth="2.5" paintOrder="stroke" fontSize="10">{yards} yd</text></g>
@@ -125,15 +125,15 @@ export function HoleMap({ mapOverride, lastHole, courseId, courseName, hole, pos
   }
   function overlay(large = false) {
     return <>
-      <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
+      {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
         <span aria-hidden="true" style={{ transform: `rotate(${mapWindRotation}deg)` }}>{wind ? wind.speed < 0.5 ? '○' : '↑' : '—'}</span>
         <b>{wind ? `${Math.round(wind.speed)} mph` : 'Wind —'} · {weather.fresh && weather.data ? `${Math.round(weather.data.temperature)}°F` : '—°F'}</b>
         <small>{manual.enabled ? 'Manual wind' : weather.data && !weather.fresh ? 'Weather stale' : 'Forecast wind'}</small>
-      </button>
-      <div className="rf-map-hole-banner"><div><button aria-label="Previous hole" disabled={hole.number === 1} onClick={() => onHoleChange(-1)}>‹</button><span><small>{courseName}</small><strong>⚑ Hole {hole.number}</strong></span><button aria-label="Next hole" disabled={hole.number === lastHole} onClick={() => onHoleChange(1)}>›</button></div><p>{scorecardYards === null ? "GPS map · tee scorecard unavailable" : <>{teeLabel} tees <b>· {scorecardYards} yd</b></>}</p></div>
+      </button>}
+      {(!compact || large) && <div className="rf-map-hole-banner"><div><button aria-label="Previous hole" disabled={hole.number === 1} onClick={() => onHoleChange(-1)}>‹</button><span><small>{courseName}</small><strong>⚑ Hole {hole.number}</strong></span><button aria-label="Next hole" disabled={hole.number === lastHole} onClick={() => onHoleChange(1)}>›</button></div><p>{scorecardYards === null ? "GPS map · tee scorecard unavailable" : <>{teeLabel} tees <b>· {scorecardYards} yd</b></>}</p></div>}
       <div className="rf-map-yardage-hud" aria-label={teePreview ? 'Selected tee yardage' : 'GPS green yardages'}>
         <small>{teePreview ? `${teePreview.name} tees` : 'GPS · yards'}</small>
-        {teePreview ? <><strong>{teePreview.yards}<em> yd</em></strong><small>Scorecard</small></> : <>{(['back', 'center', 'front'] as const).map(k => <div key={k} className={k === 'center' ? 'rf-hud-middle' : ''}><span>{k === 'center' ? 'Middle' : k === 'back' ? 'Back' : 'Front'}</span><b>{greenYards?.[k] != null ? Math.round(greenYards[k]!) : '—'}</b></div>)}{!greenYards && <small>Waiting for GPS</small>}</>}
+        {teePreview ? <><strong>{teePreview.yards}<em> yd</em></strong>{!compact && <small>Scorecard</small>}</> : <>{(['back', 'center', 'front'] as const).map(k => <div key={k} className={k === 'center' ? 'rf-hud-middle' : ''}><span>{k === 'center' ? 'Middle' : k === 'back' ? 'Back' : 'Front'}</span><b>{greenYards?.[k] != null ? Math.round(greenYards[k]!) : '—'}</b></div>)}{!greenYards && <small>Waiting for GPS</small>}</>}
       </div>
       {!teePreview && target && <div className="rf-map-target-hud"><small>To target</small><strong>{yardage ?? '—'} yd</strong><small>Then {Math.round(distanceYards(target, hole.center))} yd to middle</small><button onClick={() => setTarget(null)}>Reset target</button></div>}
     </>
@@ -146,11 +146,11 @@ export function HoleMap({ mapOverride, lastHole, courseId, courseName, hole, pos
       <small>{teePreview ? 'Map tee is a reference point; tee-color positions are not surveyed. Use GPS for rings and target distances.' : rings ? `Rings from ${user ? 'your GPS position' : 'tee · enable GPS for your position'}` : 'Tap the map to choose a target'}</small>
     </div>
   }
-  return <section className="rf-hole-map" aria-label="Hole map">
+  return <section className={`rf-hole-map${compact ? " rf-map-compact" : ""}`} aria-label="Hole map">
     <div className="rf-map-heading"><span>HOLE {hole.number} <small>GPS MAP</small></span><button onClick={() => setExpanded(true)} aria-label="Expand hole map">Expand ↗</button></div>
-    <div className="rf-map-stage">{map()}{overlay()}<button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button></div>{conditions()}{controls()}
-    <p className="rf-map-hint">{teePreview ? 'Selected tee yardage shown above' : 'Tap a landing spot to measure'}{!position ? ' · Course overview' : ' · Blue circle shows GPS uncertainty'}</p>
-    {aerial && <p className="rf-map-credit"><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer" target="_blank" rel="noopener noreferrer">Aerial: USDA / USGS</a> · Historical imagery</p>}
+    <div className="rf-map-stage">{map()}{overlay()}{!compact && <button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button>}</div>{!compact && <>{conditions()}{controls()}</>}
+    {!compact && <p className="rf-map-hint">{teePreview ? 'Selected tee yardage shown above' : 'Tap a landing spot to measure'}{!position ? ' · Course overview' : ' · Blue circle shows GPS uncertainty'}</p>}
+    {aerial && !terrain && !imageFailed && <p className="rf-map-credit"><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer" target="_blank" rel="noopener noreferrer">Aerial: USDA / USGS</a> · Historical imagery</p>}
     {expanded && createPortal(<dialog ref={dialog} className="rf-map-dialog" onCancel={e => { e.preventDefault(); setExpanded(false) }}>
       <div className="rf-map-heading"><span>{courseName} · Hole {hole.number}</span><button autoFocus onClick={() => setExpanded(false)}>Close map</button></div>
         <div className="rf-map-stage">{map(true)}{overlay(true)}<button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button></div>{conditions(true)}{controls()}
