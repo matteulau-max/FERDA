@@ -115,3 +115,48 @@
 .ferda-tray-footer{display:flex;align-items:center;justify-content:space-between;color:#d4e3d6;font:10px system-ui,sans-serif;padding:0 4px}
 @media(min-width:700px){.ferda-score-tray{width:min(100% - 20px,560px);align-self:center}}
 @media(max-height:650px){.ferda-immersive-hole{min-height:370px}.ferda-immersive-page{overflow:auto}}
+
+/* Sidebar score entry: reserve real map space, rather than covering the tee. */
+.ferda-immersive-page{font-family:system-ui,-apple-system,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+.ferda-immersive-page .ferda-match-header{min-height:36px;padding:3px 10px}
+.ferda-match-header p:first-child{font:600 11px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ferda-match-header p:nth-child(2){font:10px/1.2 system-ui,sans-serif}
+.ferda-immersive-page .ferda-pulse-wrap button{padding:5px 10px;font-family:system-ui,sans-serif}
+.ferda-immersive-page .ferda-match-status>div{padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 12px/1.3 system-ui,sans-serif}
+.ferda-immersive-page .ferda-match-status>div>div:not(.shimmer-sweep){margin:0;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:0!important}
+.ferda-immersive-page .ferda-match-status>div>div:nth-child(2){display:none}
+.ferda-immersive-page .ferda-view-tabs{width:100%;max-width:none;padding:2px 8px;gap:4px}
+.ferda-immersive-page .ferda-view-tabs button{min-height:30px;font:600 11px system-ui,sans-serif;white-space:nowrap}
+.ferda-immersive-hole{--score-rail-width:112px;overflow:hidden}
+.ferda-immersive-hole.scores-open .ferda-map-canvas{right:var(--score-rail-width)}
+.ferda-hole-nav{width:min(calc(100% - 16px),340px);margin:4px auto 0;padding:0 5px;box-shadow:none}
+.ferda-hole-nav p{font:600 11px/1.25 system-ui,sans-serif}
+.ferda-hole-nav p:first-child{font-size:14px}
+.ferda-hole-nav button{min-height:40px;min-width:40px;padding:0}
+.ferda-map-canvas .rf-map-stage{margin-top:48px;margin-bottom:26px}
+.ferda-map-canvas .rf-map-heading{top:49px;right:4px;padding:0 4px}
+.ferda-map-canvas .rf-map-heading button{min-height:36px;font-size:10px}
+.ferda-map-canvas .rf-gps-status{top:49px;left:4px;padding:0 4px;max-width:62%}
+.ferda-map-canvas .rf-gps-status span{display:none}
+.ferda-map-canvas .rf-gps-status button{min-height:36px;font-size:10px}
+.ferda-map-canvas .rf-map-yardage-hud{top:auto;bottom:8px;left:4px;padding:4px 7px}
+.ferda-map-canvas .rf-map-yardage-hud>strong{font-size:24px}
+.ferda-map-canvas .rf-map-target-hud{top:auto;bottom:8px;right:4px}
+.ferda-map-canvas .rf-map-credit{bottom:0;left:0;right:0;text-align:left;font-size:8px;padding:2px 4px}
+.ferda-map-canvas .rf-attribution{bottom:12px;left:0;right:0;max-width:none;text-align:left;font-size:8px;padding:2px 4px}
+.ferda-score-rail{position:absolute;z-index:5;right:0;top:48px;bottom:0;width:var(--score-rail-width);overflow-y:auto;overscroll-behavior:contain;background:#14271ef5;padding:3px;display:flex;flex-direction:column;gap:3px;color:white;font-family:system-ui,sans-serif}
+.ferda-immersive-hole:not(.scores-open) .ferda-score-rail{width:auto;bottom:auto;border-radius:10px 0 0 10px;top:94px}
+.ferda-score-toggle,.ferda-slope-button{min-height:32px;font:600 11px system-ui,sans-serif;color:white;background:#294a38;border-radius:6px;padding:3px 6px}
+.ferda-score-list{display:flex;flex-direction:column;gap:4px}
+.ferda-score-list>div{background:#213a2d;border:0;border-radius:7px;box-shadow:none}
+.ferda-score-list>div>p{background:#304e3e;color:#dcecdf;font:700 9px/1.3 system-ui,sans-serif;padding:4px;text-align:center}
+.ferda-score-list>div>div{border-color:#ffffff18;padding:3px 2px}
+.ferda-score-list>div>div>span{display:flex;flex-wrap:wrap;justify-content:center;gap:1px;color:#fff;font:600 10px/1.15 system-ui,sans-serif}
+.ferda-player-name{display:block;max-width:100%;overflow-wrap:anywhere}
+.ferda-score-list>div>div>span>span:last-child{color:#bad6c2;font-size:9px}
+.ferda-score-list>div>div>div{gap:1px}
+.ferda-score-list button{width:34px;height:36px;min-height:36px;font:600 17px system-ui,sans-serif;border-radius:5px}
+.ferda-score-list button[aria-label^="Enter"]{width:100%;font-size:13px}
+.ferda-score-list [aria-live]{width:25px;font:700 18px system-ui,sans-serif;color:#fff}
+@media(min-width:700px){.ferda-immersive-hole{--score-rail-width:150px}.ferda-score-list button{width:40px;height:44px}}
+@media(max-height:650px){.ferda-immersive-hole{min-height:360px}}
