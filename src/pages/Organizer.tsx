@@ -187,6 +187,7 @@ export function Organizer() {
           <button type="button" className="underline" onClick={() => setAuthMode(authMode === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? 'Already have an account?' : 'Create account'}</button>
           <button type="button" className="underline" onClick={() => setAuthMode(authMode === 'link' ? 'login' : 'link')}>{authMode === 'link' ? 'Use password' : 'Use email link instead'}</button>
         </div>
+        <a href="/reset-password" className="block text-sm underline text-[#006747]">Forgot password?</a>
       </section> : <>
         <div className="flex justify-end"><button className="text-sm underline" onClick={() => { sessionStorage.removeItem(sessionKey); setSession(null); setData(null) }}>Sign out</button></div>
         {data ? <>
