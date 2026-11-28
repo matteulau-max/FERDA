@@ -61,6 +61,7 @@ export function HomeSignIn({ returnPath = '/' }: { returnPath?: string }) {
       <button type="button" className="underline" onClick={() => setMode(mode === 'link' ? 'password' : 'link')}>{mode === 'link' ? 'Use password' : 'Use email link'}</button>
       <button type="button" className="underline" onClick={() => setMode(mode === 'signup' ? 'password' : 'signup')}>{mode === 'signup' ? 'Have an account?' : 'Create account'}</button>
     </div>
+    <a href="/reset-password" className="block text-sm underline text-[#006747]">Forgot password?</a>
     {notice && <p role="status" className="text-sm text-gray-700">{notice}</p>}
   </section>
 }
