@@ -73,3 +73,16 @@
 .rf-gps-compact .rf-gps-status button{min-height:44px;color:#006747;font:600 12px system-ui,sans-serif;padding:6px 10px}
 .rf-gps-compact .rf-map-target-hud{padding:7px;bottom:10px;right:10px;max-width:120px}
 .rf-gps-compact .rf-map-target-hud button{color:white;font-size:11px;text-decoration:underline}
+
+/* Keep the entire tee-to-green image visible in the available mobile viewport. */
+.rf-gps-compact .rf-map-compact{width:min(100%,clamp(180px,calc(78dvh - 280px),360px));margin-inline:auto}
+.rf-map-compact .rf-map-stage{height:auto;aspect-ratio:360/460}
+.rf-map-compact .rf-hole-svg{height:auto;width:100%;aspect-ratio:360/460}
+.rf-map-compact .rf-map-heading{padding:2px 8px}
+.rf-map-compact .rf-map-heading button{min-height:34px}
+.rf-map-compact .rf-map-yardage-hud{padding:4px 6px;bottom:6px;left:6px}
+.rf-map-compact .rf-map-yardage-hud > strong{font-size:25px}
+.rf-gps-compact .rf-gps-status{padding:0 8px}
+.rf-gps-compact .rf-gps-status button{min-height:36px}
+.rf-gps-compact .rf-attribution{text-align:center}
+@media(min-width:640px){.rf-gps-compact .rf-map-compact{width:min(100%,360px)}}
