@@ -160,3 +160,19 @@
 .ferda-score-list [aria-live]{width:25px;font:700 18px system-ui,sans-serif;color:#fff}
 @media(min-width:700px){.ferda-immersive-hole{--score-rail-width:150px}.ferda-score-list button{width:40px;height:44px}}
 @media(max-height:650px){.ferda-immersive-hole{min-height:360px}}
+
+/* Map gestures are handled by the SVG, not browser page scrolling. */
+.rf-hole-svg{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.rf-hole-svg:active{cursor:grabbing}
+.rf-pan-tools{position:absolute;z-index:4;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;background:#14271ef2;border-radius:12px;padding:3px;box-shadow:0 2px 9px #0004}
+.rf-pan-tools button,.rf-map-dialog .rf-pan-tools button{display:grid;place-items:center;width:36px;height:40px;min-height:40px;padding:0;border:0;border-radius:8px;color:white;background:#294a38;font:600 19px/1 system-ui,sans-serif;cursor:pointer}
+.rf-map-dialog .rf-map-stage{height:calc(100dvh - 125px);min-height:280px;overflow:hidden}
+.rf-map-dialog .rf-hole-svg{height:100%;min-height:0;width:100%}
+.rf-map-dialog .rf-map-hole-banner{width:min(64%,280px);top:8px}
+.rf-map-dialog .rf-map-hole-banner>div{padding:3px}
+.rf-map-dialog .rf-map-hole-banner strong{font-size:18px}
+.rf-map-dialog .rf-map-hole-banner p{font-size:11px;margin-top:3px}
+.rf-map-dialog .rf-wind-arrow{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;background:#14271ee8;color:white;border:0;border-radius:10px;padding:6px;font:11px system-ui,sans-serif}
+.rf-map-dialog .rf-wind-arrow span{font-size:21px}
+.rf-map-dialog .rf-wind-arrow small{display:none}
+.rf-map-dialog .rf-map-target-hud{bottom:65px}
