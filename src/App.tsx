@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { authConfig, saveFerdaSession } from './lib/ferdaAuth'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Leaderboard } from './pages/Leaderboard'
 import { Scorecard } from './pages/Scorecard'
@@ -12,7 +14,58 @@ import { EventRegistration } from './pages/EventRegistration'
 import { PlayerProfile } from './pages/PlayerProfile'
 import { RangefinderPage } from './components/rangefinder/Rangefinder'
 
+function PasswordRecovery({ token, invalid }: { token: string | null; invalid: boolean }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(invalid ? 'This reset link is invalid or expired. Request a new one below.' : '')
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(null, '', '/reset-password')
+  }, [])
+  async function submit() {
+    setBusy(true)
+    setNotice('')
+    try {
+      const { base, key } = authConfig()
+      const res = await fetch(base + (token ? '/auth/v1/user' : '/auth/v1/recover?redirect_to=' + encodeURIComponent(window.location.origin + '/')), {
+        method: token ? 'PUT' : 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        body: JSON.stringify(token ? { password } : { email: email.trim() }),
+      })
+      if (!res.ok) {
+        if (res.status === 429) throw new Error('Too many requests. Try again later.')
+        if (!token && res.status === 404) { setDone(true); return }
+        throw new Error(token ? 'Unable to update password. Check the password requirements or request a new reset link.' : 'Unable to send a reset email. Try again later.')
+      }
+      if (token) { saveFerdaSession(null); setPassword(''); setConfirm('') }
+      setDone(true)
+    } catch (e) { setNotice(e instanceof Error ? e.message : 'Password recovery failed.') }
+    finally { setBusy(false) }
+  }
+  return <main className="min-h-screen bg-[#FDF8E8] p-5"><section className="max-w-md mx-auto bg-white border rounded-xl p-5 space-y-4">
+    <h1 className="text-xl font-semibold text-[#006747]">{token ? 'Choose a new password' : 'Reset your Ferda password'}</h1>
+    {done ? <p role="status">{token ? 'Password updated. Return to Ferda and sign in with your new password.' : 'If an account exists for that address, check your inbox for a password reset link.'}</p> : <form className="space-y-3" onSubmit={e => { e.preventDefault(); void submit() }}>
+      {token ? <>
+        <label className="block">New password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} className="block w-full border rounded-lg p-3" /></label>
+        <label className="block">Confirm password<input required minLength={8} type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} className="block w-full border rounded-lg p-3" /></label>
+      </> : <label className="block">Email address<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className="block w-full border rounded-lg p-3" /></label>}
+      <button disabled={busy || (token ? password.length < 8 || password !== confirm : !email.includes('@'))} className="w-full bg-[#006747] text-white rounded-lg p-3 disabled:opacity-50">{token ? 'Update password' : 'Send reset email'}</button>
+    </form>}
+    {notice && <p role="status">{notice}</p>}
+    <a className="underline text-[#006747]" href={token && !done ? '/reset-password' : '/'}>{token && !done ? 'Request another reset link' : 'Back to Ferda'}</a>
+  </section></main>
+}
+
 export default function App() {
+  const [recovery] = useState(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    const isRecovery = hash.get('type') === 'recovery'
+    const invalid = hash.has('error') || hash.has('error_code')
+    return { active: isRecovery || window.location.pathname === '/reset-password', token: isRecovery && !invalid ? hash.get('access_token') : null, invalid: invalid || (isRecovery && !hash.get('access_token')) }
+  })
+  if (recovery.active) return <PasswordRecovery token={recovery.token} invalid={recovery.invalid} />
   return (
     <BrowserRouter>
       <Routes>
