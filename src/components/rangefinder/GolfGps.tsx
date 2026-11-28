@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import './rangefinder.css'
 import teeData from '../../data/tee-yardages.json'
 import bundledCourses from '../../data/gps-courses.json'
 import { greenDistances } from '../../lib/golfGps'
@@ -85,7 +86,7 @@ export function GolfGps({ onDistanceChange, embeddedCourseName, selectedHole, on
       <p className="mt-1">No verified map matches this course. Score entry still works; no other course's yardages will be shown.</p>
     </section>
   }
-  return <section className="rf-gps" aria-label="Automatic golf GPS">
+  return <section className={`rf-gps${embeddedCourseName ? " rf-gps-compact" : ""}`} aria-label="Automatic golf GPS">
     {!embeddedCourseName && <><CourseSearch onLoad={(next, map) => {
       setCourses(old => [...old.filter(c => c.id !== next.id), next]); setLoadedMaps(old => ({ ...old, [next.id]: map })); setCourseId(next.id); setHoleNumber(1); setDistanceMode('gps')
     }} />
@@ -94,13 +95,13 @@ export function GolfGps({ onDistanceChange, embeddedCourseName, selectedHole, on
       <label>Hole<select value={holeNumber} onChange={e => setHoleNumber(Number(e.target.value))}>{course.holes.map(h => <option key={h.number} value={h.number}>{h.number}</option>)}</select></label>
     </div>
     </>}
-    <div className="rf-gps-selects rf-tee-selects">
+    {!embeddedCourseName && <div className="rf-gps-selects rf-tee-selects">
       <label>Tee<select disabled={!card} value={selectedTee} onChange={e => setTeeName(e.target.value)}>{Object.entries(card?.tees ?? {}).map(([name, yards]) => <option key={name} value={name}>{name} · {yards.reduce((a,b) => a+b, 0).toLocaleString()} yd</option>)}</select></label>
       <label>Yardage from<select value={distanceMode} onChange={e => setDistanceMode(e.target.value as 'tee' | 'gps')}><option value="tee" disabled={!card}>Selected tee{!card ? " · unavailable" : ""}</option><option value="gps">My GPS location</option></select></label>
-    </div>
-    <Suspense fallback={<p className="rf-map-hint">Loading hole map…</p>}><HoleMap key={`${courseId}:${distanceMode}:${selectedTee}`} mapOverride={loadedMaps[courseId]} lastHole={course.holes.length} courseId={courseId} courseName={course.name} teeLabel={selectedTee} scorecardYards={teeYards} onHoleChange={delta => onEmbeddedHoleChange ? onEmbeddedHoleChange(delta) : setHoleNumber(n => Math.max(1, Math.min(course.holes.length, n + delta)))} hole={hole} position={distanceMode === 'gps' && onCourse ? fix : null} teePreview={distanceMode === 'tee' && teeYards !== null ? { name: selectedTee, yards: teeYards } : undefined} /></Suspense>
-    <div className="rf-gps-status"><span role="status">{distanceMode === 'tee' ? 'Select My GPS location for live front / middle / back yardages.' : status}</span><button onClick={enabled ? () => { stop(); setMessage('GPS stopped.') } : () => { setDistanceMode('gps'); start() }}>{enabled ? 'Stop GPS' : 'Enable GPS'}</button></div>
-    <p className="rf-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href={course.source} target="_blank" rel="noopener noreferrer">OpenGolfAPI</a></p>
-    {card && <p className="rf-attribution"><a href={card.source} target="_blank" rel="noopener noreferrer">{card.sourceLabel}</a></p>}
+    </div>}
+    <Suspense fallback={<p className="rf-map-hint">Loading hole map…</p>}><HoleMap compact={!!embeddedCourseName} key={`${courseId}:${distanceMode}:${selectedTee}`} mapOverride={loadedMaps[courseId]} lastHole={course.holes.length} courseId={courseId} courseName={course.name} teeLabel={selectedTee} scorecardYards={teeYards} onHoleChange={delta => onEmbeddedHoleChange ? onEmbeddedHoleChange(delta) : setHoleNumber(n => Math.max(1, Math.min(course.holes.length, n + delta)))} hole={hole} position={distanceMode === 'gps' && onCourse ? fix : null} teePreview={distanceMode === 'tee' && teeYards !== null ? { name: selectedTee, yards: teeYards } : undefined} /></Suspense>
+    <div className="rf-gps-status"><span role="status">{distanceMode === 'tee' ? embeddedCourseName ? 'Live yardages' : 'Select My GPS location for live front / middle / back yardages.' : status}</span><button onClick={enabled ? () => { stop(); setMessage('GPS stopped.') } : () => { setDistanceMode('gps'); start() }}>{enabled ? 'Stop GPS' : 'Enable GPS'}</button></div>
+    <p className="rf-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href={course.source} target="_blank" rel="noopener noreferrer">OpenGolfAPI</a>{embeddedCourseName && card && <> · <a href={card.source} target="_blank" rel="noopener noreferrer">Scorecard</a></>}</p>
+    {!embeddedCourseName && card && <p className="rf-attribution"><a href={card.source} target="_blank" rel="noopener noreferrer">{card.sourceLabel}</a></p>}
   </section>
 }
