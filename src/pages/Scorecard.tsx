@@ -149,7 +149,7 @@ function MatchScorecard() {
   return (
     <div className="min-h-screen" style={{ background: '#FDF8E8' }}>
       {/* Back nav */}
-      <div style={{ background: '#006747' }} className="px-4 py-3 flex items-center gap-3">
+      <div style={{ background: '#006747' }} className="px-3 py-1.5 flex items-center gap-2">
         <button onClick={() => navigate(href(base))} className="text-white opacity-75 active:opacity-50 text-lg leading-none">
           ←
         </button>
@@ -163,18 +163,18 @@ function MatchScorecard() {
       </div>
 
       <TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} />
-      <div className="sticky top-0 z-20 shadow-sm">
+      <div className="sticky top-0 z-20 shadow-sm [&>div]:!py-1.5 [&>div]:!text-xs [&>div>div]:!text-sm [&>div>div]:!mb-0">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
       </div>
-      <div className="mx-auto flex max-w-xl gap-2 px-3 pt-2" role="tablist" aria-label="Scoring display">
-        <button type="button" role="tab" aria-selected={scoreView === 'hole'} onClick={() => setScoreView('hole')} className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-bold ${scoreView === 'hole' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Hole view</button>
-        <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-12 flex-1 rounded-xl px-3 text-sm font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
+      <div className="mx-auto flex max-w-xl gap-1 px-2 pt-1" role="tablist" aria-label="Scoring display">
+        <button type="button" role="tab" aria-selected={scoreView === 'hole'} onClick={() => setScoreView('hole')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'hole' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Hole view</button>
+        <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
       </div>
       {showRangefinder && <RangefinderDialog onClose={() => setShowRangefinder(false)} context={course?.name} />}
 
       {saveStatus !== 'idle' && (
         <div
-          className="px-4 py-1.5 text-xs font-body flex items-center gap-1.5"
+          className="px-3 py-0.5 text-[10px] font-body flex items-center gap-1.5"
           style={{
             background: saveStatus === 'error' ? '#fef3f2' : '#e8f5ef',
             color: saveStatus === 'error' ? '#c41e3a' : '#006747',
@@ -197,13 +197,10 @@ function MatchScorecard() {
         holeNumber={activeHole}
         onHoleChange={moveHole}
         onScoreChange={handleScoreChange}
+        onOpenRangefinder={() => setShowRangefinder(true)}
         team1Name={data.teams.team1.name}
         team2Name={data.teams.team2.name}
       />}
-
-      {scoreView === 'hole' && <div className="mx-auto flex max-w-xl justify-end px-3 pt-2">
-        <button type="button" onClick={() => setShowRangefinder(true)} className="rounded-lg border border-[#c5dacc] bg-white px-4 py-2 text-sm font-semibold text-[#006747]">Camera slope tool ↗</button>
-      </div>}
 
       {/* Traditional table remains available as a secondary view. */}
       {scoreView === 'table' && course && (
@@ -257,7 +254,7 @@ function MatchScorecard() {
         </div>
       )}
 
-      <footer className="text-center text-xs font-body text-gray-400 py-6">
+      <footer className="text-center text-[10px] font-body text-gray-400 py-1">
         Scores auto-saved · Updates every 10s
       </footer>
     </div>
@@ -325,17 +322,13 @@ function TeamPulse({ data, expanded, onToggle }: {
   return (
     <section className="overflow-hidden border-b border-emerald-900/20 bg-white" aria-label="Team Pulse">
       <button type="button" onClick={onToggle} aria-expanded={expanded}
-        className="w-full bg-[#063d2c] px-4 py-2 text-left text-white">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-[.16em]">Ferda Open · Team Pulse</span>
-          <span className="text-xs text-emerald-100">{expanded ? 'Collapse ▲' : 'Matches ▼'}</span>
+        className="w-full bg-[#063d2c] px-3 py-1.5 text-left text-white">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate">{team1} <b className="tabular-nums text-base">{fmt(projected1)}</b></span>
+          <span className="shrink-0 text-[9px] uppercase tracking-wide text-emerald-100">Projected · {expanded ? '▲' : '▼'}</span>
+          <span className="min-w-0 truncate text-right"><b className="tabular-nums text-base">{fmt(projected2)}</b> {team2}</span>
         </div>
-        <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
-          <div><p className="truncate text-xs text-emerald-100">{team1}</p><p className="text-2xl font-black tabular-nums">{fmt(projected1)}</p></div>
-          <div className="text-[10px] font-semibold uppercase leading-tight text-emerald-100">Projected<br />points</div>
-          <div><p className="truncate text-xs text-emerald-100">{team2}</p><p className="text-2xl font-black tabular-nums">{fmt(projected2)}</p></div>
-        </div>
-        <p className="mt-1 text-center text-[11px] text-emerald-100">Secured {fmt(locked.team1)} – {fmt(locked.team2)} · {live} live {live === 1 ? 'match' : 'matches'}</p>
+        {expanded && <p className="text-center text-[10px] text-emerald-100">Secured {fmt(locked.team1)} – {fmt(locked.team2)} · {live} live {live === 1 ? 'match' : 'matches'}</p>}
       </button>
       {expanded && <div className="space-y-3 px-4 py-3 font-body text-sm">
         <div className="rounded-xl bg-amber-50 px-3 py-2 text-amber-950" role="status">
