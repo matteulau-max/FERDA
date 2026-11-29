@@ -124,7 +124,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     // treating a tilted CSS surface as an ordinary affine SVG transform.
     const frame=svg.parentElement?.getBoundingClientRect()
     if (!frame || !frame.width || !frame.height) return null
-    const scale=Math.min(frame.width/360,frame.height/460)
+    const scale = compact ? Math.max(frame.width / 360, frame.height / 460) : Math.min(frame.width / 360, frame.height / 460)
     const w=360*scale,h=460*scale
     const sx=x-frame.left-frame.width/2,sy=y-frame.top-frame.height/2
     const angle=pitch*Math.PI/180, sin=Math.sin(angle),cos=Math.cos(angle)
