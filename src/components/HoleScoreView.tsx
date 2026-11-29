@@ -24,6 +24,7 @@ type Props = {
 }
 
 export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, players, rules, course, holeNumber, onHoleChange, onScoreChange, team1Name, team2Name }: Props) {
+  const [receipt, setReceipt] = useState<{ next: number; text: string } | null>(null)
   const [scoresOpen, setScoresOpen] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
   const [matchesOpen, setMatchesOpen] = useState(false)
@@ -50,6 +51,15 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
   const holes = [...course.holes].sort((a, b) => a.number - b.number)
   const index = holes.findIndex(h => h.number === holeNumber)
 
+  const nextHole = holes[index + 1]
+  const strokesFor = (side: 'team1' | 'team2', player: string) => {
+    if (rules.format === 'Scramble') {
+      const strokes = side === 'team1' ? allocatedStrokes.t1TeamStrokesPerHole : allocatedStrokes.t2TeamStrokesPerHole
+      return strokes[hole.number] ?? 0
+    }
+    const strokes = side === 'team1' ? allocatedStrokes.t1PlayerStrokes : allocatedStrokes.t2PlayerStrokes
+    return strokes[player]?.[hole.number] ?? 0
+  }
   const names = [team1Name, team2Name].map(name => name.trim().toUpperCase())
   let prefix = 1
   while (prefix < Math.max(...names.map(n => n.length)) && names[0].slice(0, prefix) === names[1].slice(0, prefix)) prefix++
@@ -58,10 +68,14 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
   const points = [eventPoints.team1, eventPoints.team2].map(n => n % 1 === 0.5 ? (Math.floor(n) || '') + '½' : String(n))
   return <div className="club-hole">
     <nav className="club-hole-nav" aria-label="Hole selection">
-      <button disabled={index <= 0} onClick={() => { setSlopeOpen(false); onHoleChange(-1) }} aria-label="Previous hole">‹</button>
+      <button disabled={index <= 0} onClick={() => { setReceipt(null); setSlopeOpen(false); onHoleChange(-1) }} aria-label="Previous hole">‹</button>
       <strong>Hole {hole.number}　 Par {hole.par}</strong>
-      <button disabled={index >= holes.length - 1} onClick={() => { setSlopeOpen(false); onHoleChange(1) }} aria-label="Next hole">›</button>
+      <button disabled={index >= holes.length - 1} onClick={() => { setReceipt(null); setSlopeOpen(false); onHoleChange(1) }} aria-label="Next hole">›</button>
     </nav>
+    {rules.useHandicap && <div className="club-strokes"><strong>Strokes</strong>{sides.flatMap(side => side.players.map(player =>
+      <span key={side.key + player} title={rules.format === 'Scramble' ? side.name : player}>{rules.format === 'Scramble' ? side.name : firstNames([player])} <b>{strokesFor(side.key, player)}</b></span>
+    ))}</div>}
+    {receipt?.next === holeNumber && <div className="club-hole-receipt" role="status">{receipt.text}<button onClick={() => {setReceipt(null); onHoleChange(-1); setScoresOpen(true)}}>Edit previous</button></div>}
     <div className="club-map" data-layers={layersOpen} data-matches={matchesOpen}>
       <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={updateGps} requestSlopeGps={slopeOpen} /></div>
       <button className="club-layers" aria-label="Map options" aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m2 8 10-6 10 6-10 6Z M2 12l10 6 10-6 M2 16l10 6 10-6"/></svg></button>
@@ -91,9 +105,7 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
       <div className="club-teams">{sides.map(side => <b key={side.key} data-winner={winner?.side === side.key}>{side.name}</b>)}</div>
       {sides.map(side => side.players.map(player => {
           const value = match.scores[hole.number]?.[side.key]?.[player]
-          const strokes = rules.format === 'Scramble'
-            ? (side.key === 'team1' ? allocatedStrokes.t1TeamStrokesPerHole[hole.number] : allocatedStrokes.t2TeamStrokesPerHole[hole.number]) ?? 0
-            : (side.key === 'team1' ? allocatedStrokes.t1PlayerStrokes[player]?.[hole.number] : allocatedStrokes.t2PlayerStrokes[player]?.[hole.number]) ?? 0
+          const strokes = strokesFor(side.key, player)
           const net = value ? value - strokes : null
           const counting = winner?.side === side.key && winner.players.includes(player)
           return <div className="club-row" key={side.key + player}>
@@ -102,7 +114,14 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
               <button className="club-par" onClick={() => onScoreChange(hole.number, side.key, player, hole.par)}>Enter par {hole.par}</button>}
           </div>
       }))}
-      <button className="club-action club-done" onClick={() => setScoresOpen(false)}>Done</button>
+      <button className="club-action club-done" onClick={() => {
+        setScoresOpen(false)
+        if (scored && nextHole) {
+          setReceipt({ next: nextHole.number, text: `Hole ${hole.number} · ${holeResult}` })
+          setSlopeOpen(false)
+          onHoleChange(1)
+        }
+      }}>{scored && nextHole ? `Done · Hole ${nextHole.number} →` : 'Done'}</button>
     </section> : <footer className="club-dock">
       <div><strong>{winner && rules.scoring === 'Match Play' ? `${winner.side === 'team1' ? team1Name : team2Name} won Hole ${hole.number}` : holeResult}</strong><small>{statusLine}</small></div>
       <button className="club-action" onClick={() => { setLayersOpen(false); setScoresOpen(true) }}>{scored ? 'Edit scores' : 'Enter scores'}</button>

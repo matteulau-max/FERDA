@@ -72,3 +72,11 @@
 }
 .club-match-line > span:last-child .club-lead-pill { margin-left: auto; }
 .club-match-line .club-lead-pill[data-final=true] { background: #103421; color: #faf6ee; }
+
+.club-strokes,.club-hole-receipt { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 9px; background:#faf6ee; color:#173525; padding:2px 8px 5px; font:12px system-ui,sans-serif; }
+.club-strokes span { white-space:nowrap; }
+.club-hole-receipt { background:#e7efcf; }
+.club-hole-receipt button { text-decoration:underline; padding:6px; }
+.club-map .ferda-map-canvas .rf-map-target-hud { bottom:72px; right:8px; padding:8px 12px; max-width:none; }
+.club-map .rf-map-target-hud strong { font:700 24px/1.1 Georgia,serif; color:white; }
+.club-map .rf-map-target-hud small { font:12px system-ui,sans-serif; color:#faf6ee; }

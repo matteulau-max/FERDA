@@ -254,7 +254,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         <small>{teePreview ? (compact ? `From ${teePreview.name.toLowerCase()} tee` : `${teePreview.name} tees`) : 'GPS · yards'}</small>
         {teePreview ? <><strong>{teePreview.yards}<em> yd</em></strong>{!compact && <small>Scorecard</small>}</> : <>{(['back', 'center', 'front'] as const).map(k => <div key={k} className={k === 'center' ? 'rf-hud-middle' : ''}><span>{k === 'center' ? 'Middle' : k === 'back' ? 'Back' : 'Front'}</span><b>{greenYards?.[k] != null ? Math.round(greenYards[k]!) : '—'}</b></div>)}{!greenYards && <small>Waiting for GPS</small>}</>}
       </div>
-      {target && <div className="rf-map-target-hud"><small>{user ? "GPS" : "Mapped tee"} to target</small><strong>{yardage} yd</strong><small>Then {Math.round(distanceYards(target, hole.center))} yd to middle</small><button onClick={() => setTarget(null)}>Reset target</button></div>}
+      {target && <div className="rf-map-target-hud"><small>{user ? "GPS" : "Mapped tee"} to target</small><strong>{yardage} yd</strong><small>Target to green center</small><strong>{Math.round(distanceYards(target, hole.center))} yd</strong><button onClick={() => setTarget(null)}>Reset target</button></div>}
     </>
   }
   function controls() {
