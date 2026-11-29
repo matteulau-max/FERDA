@@ -22,7 +22,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const [manual, setManual] = useState<ManualWind>({ enabled: false, speed: '10', direction: '0' })
   const manualValid = manual.speed.trim() !== '' && manual.direction.trim() !== '' && Number.isFinite(Number(manual.speed)) && Number(manual.speed) >= 0 && Number(manual.speed) <= 100 && Number.isFinite(Number(manual.direction)) && Number(manual.direction) >= 0 && Number(manual.direction) <= 360
   const wind = manual.enabled ? manualValid ? { speed: Number(manual.speed), direction: Number(manual.direction) } : null : weather.fresh ? weather.data : null
-  const [pitch, setPitch] = useState(compact ? 35 : 0)
+  const [pitch, setPitch] = useState(0)
   const [camera, setCamera] = useState({x:0,y:0,z:1})
   const cameraRef = useRef(camera)
   const fingers = useRef(new Map<number, {x:number,y:number}>())
@@ -196,7 +196,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     const labelTransform = (x:number,y:number) => `translate(${x} ${y}) scale(1 ${labelStretch}) translate(${-x} ${-y})`
 
 
-    return <svg className="rf-hole-svg rf-perspective-map" style={{transform:`perspective(1000px) rotateX(${pitch}deg)`,transformOrigin:"50% 50%",width:"100%",height:"100%",maxWidth:"none",maxHeight:"none"}} viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
+    return <svg className="rf-hole-svg rf-perspective-map" style={{transform:`perspective(1000px) rotateX(${pitch}deg)`,transformOrigin:"50% 50%",width:"100%",height:"100%",maxWidth:"none",maxHeight:"none"}} viewBox="0 0 360 460" preserveAspectRatio={compact ? "xMidYMid slice" : "xMidYMid meet"} role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
       <title>{courseName} · Hole {hole.number}</title>
       <defs>
         <pattern id={`${id}-grass`} width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#476d40" /><path d="M1 2l1-1 M4 5l1-1" stroke="#72945b" strokeWidth=".4" opacity=".45" /></pattern>
@@ -223,7 +223,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       {compact && greenRings && !greenView && [50,100,150,200].map(y=>{const r=y*.9144*projection.scale;return <g key={y} pointerEvents="none"><circle cx={greenPoint[0]} cy={greenPoint[1]} r={r} fill="none" stroke="white" strokeWidth={1/camera.z} strokeOpacity=".65" strokeDasharray={`${3/camera.z} ${4/camera.z}`}/><text transform={labelTransform(greenPoint[0]+5/camera.z,greenPoint[1]+r-3/camera.z)} x={greenPoint[0]+5/camera.z} y={greenPoint[1]+r-3/camera.z} fontSize={11/camera.z} fill="white" stroke="#14271e" strokeWidth={3/camera.z} paintOrder="stroke">{y} yd</text></g>})}
       <polyline points={route} stroke="white" strokeWidth={compact ? 1.8 : 1.2} strokeDasharray="3 6" fill="none" opacity=".85" />
       <path d={path(hole.outline)} fill="#b8d86c" fillOpacity=".12" stroke="#d7ed9a" strokeWidth="1.1" />
-      {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text transform={labelTransform(teePoint[0],teePoint[1]+19)} x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
+      {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text transform={labelTransform(teePoint[0],teePoint[1]+19)} x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{compact ? '' : teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
       <g transform={`translate(${greenPoint[0]},${greenPoint[1]})`}><circle r="5" fill="#122b20" stroke="white" strokeWidth="1.5" /><path d="M0,0 V-21 L13,-17 L0,-13" fill="#d2ed77" stroke="#d2ed77" strokeWidth="1.4" /></g>
       {userPoint && <>
         <line x1={userPoint[0]} y1={userPoint[1]} x2={selectedPoint[0]} y2={selectedPoint[1]} stroke="white" strokeWidth="2" />
