@@ -61,9 +61,13 @@ export function Leaderboard() {
     const rules = sessionRules(session)
     const course = courseForSession(courses,session)
     const rows = session.matches.map(match => ({ match, status: calcMatchStatus(match,rules,players,course) }))
-    return { session, rules, rows }
+    const finished = rows.length > 0 && rows.every(row => row.status.isComplete)
+    const started = rows.some(row => row.status.holesPlayed > 0)
+    const points = totalPoints([session], players, courses)
+    return { session, rules, rows, finished, started, points }
   })
-  const round = rounds.find(r => r.session.name === selected) ?? rounds.find(r => r.rows.some(m => !m.status.isComplete && m.status.holesPlayed)) ?? rounds.find(r => r.rows.some(m => !m.status.isComplete)) ?? rounds[0]
+  const current = rounds.find(r => !r.finished)
+  const round = rounds.find(r => r.session.name === selected) ?? current ?? rounds[rounds.length - 1]
   const won = totalPoints(sessions,players,courses)
   const projected = {...won}
   for (const r of rounds) {
@@ -90,7 +94,16 @@ export function Leaderboard() {
       </div>
     </header><TabNav />
     <div className="px-3 py-3 flex flex-col gap-3"><ResumeMatch data={data} />
-    {round && <section><div className="flex items-center justify-between border-b py-1"><select aria-label="Session" className="bg-transparent min-h-11 font-bold" value={round.session.name} onChange={e => setSelected(e.target.value)}>{rounds.map(r => <option key={r.session.name}>{r.session.name}</option>)}</select><small>{round.session.format}</small></div>
+    {round && <section>
+      <nav aria-label="Round timeline" className="flex overflow-x-auto gap-1 pb-2">
+        {rounds.map((item, i) => <button key={item.session.name} aria-pressed={item === round} aria-current={item === current ? 'step' : undefined}
+          onClick={() => setSelected(item.session.name)} className={`flex-1 min-w-[70px] rounded-lg px-2 py-2 text-center border ${item === round ? 'bg-[#103421] text-white border-[#103421]' : 'border-[#d4d9ca]'}`}>
+          <small className="block">Round {i + 1}</small>
+          <strong className="block tabular-nums">{item.started ? fmt(item.points.team1)+' – '+fmt(item.points.team2) : '—'}</strong>
+          <small className="block text-[10px]">{item.finished ? '✓ Final' : item.started ? 'Live' : item === current ? 'Up next' : 'Upcoming'}</small>
+        </button>)}
+      </nav>
+      <div className="flex items-center justify-between border-b py-2"><strong>{round.session.name}</strong><small>{round.session.format}</small></div>
     <div className="flex justify-between text-xs py-2 font-bold"><span>{teams.team1.name}</span><span>{teams.team2.name}</span></div>
     {round.rows.map(({match,status}) => {
       const margin = status.result?.text ?? (Math.abs(status.t1Up)+(round.rules.scoring === 'Match Play' ? ' UP' : ' ahead'))
