@@ -73,11 +73,12 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
         {[match, ...sessionMatches.filter(m => m.id !== match.id)].map(m => {
           const state = calcMatchStatus(m, rules, players, course)
           const lead = Math.abs(state.t1Up)
-          const margin = state.isComplete && state.result ? state.result.text : lead ? lead + (rules.scoring === 'Match Play' ? ' UP' : ' ahead') : 'Tied'
+          const leader = state.isComplete ? state.result?.winner : state.t1Up > 0 ? 'team1' : state.t1Up < 0 ? 'team2' : null
+          const margin = state.isComplete && state.result ? 'Won ' + state.result.text : lead ? lead + (rules.scoring === 'Match Play' ? ' UP' : ' ahead') : 'Tied'
           return <div className="club-match-line" key={m.id} data-current={m.id === match.id}>
-            <span>{m.team1Players.join(' / ')}{state.t1Up > 0 && <b>{margin}</b>}</span>
-            <small>{state.isComplete ? 'Final' : state.holesPlayed ? 'Thru ' + state.holesPlayed : 'Upcoming'}{state.t1Up === 0 && state.holesPlayed > 0 && <b>Tied</b>}</small>
-            <span>{m.team2Players.join(' / ')}{state.t1Up < 0 && <b>{margin}</b>}</span>
+            <span>{m.team1Players.join(' / ')}{leader === 'team1' && <b className="club-lead-pill" data-final={state.isComplete}>{margin}</b>}</span>
+            <small>{state.isComplete ? 'Final' : state.holesPlayed ? 'Thru ' + state.holesPlayed : 'Upcoming'}{(!leader || leader === 'halved') && state.holesPlayed > 0 && <b>Tied</b>}</small>
+            <span>{m.team2Players.join(' / ')}{leader === 'team2' && <b className="club-lead-pill" data-final={state.isComplete}>{margin}</b>}</span>
           </div>
         })}
       </section>}
