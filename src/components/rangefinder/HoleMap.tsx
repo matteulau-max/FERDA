@@ -35,10 +35,6 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     cameraRef.current = bounded; setCamera(bounded)
   }
   const resetCamera = () => moveCamera({x:0,y:0,z:1})
-  function zoomAt(factor:number, x=180, y=230) {
-    const c = cameraRef.current, z = Math.max(.8,Math.min(4,c.z*factor)), f=z/c.z
-    moveCamera({z,x:x-(x-c.x)*f,y:y-(y-c.y)*f})
-  }
   const [target, setTarget] = useState<Coordinate | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [greenView, setGreenView] = useState(false)
@@ -198,7 +194,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }
   function overlay(large = false) {
     return <>
-      <div className="rf-pan-tools" aria-label="Map zoom controls"><button aria-label="Zoom in" onClick={()=>zoomAt(1.25)}>+</button><button aria-label="Zoom out" onClick={()=>zoomAt(.8)}>−</button><button aria-label="Reset map position" onClick={resetCamera}>⟳</button></div>
+      <div className="rf-pan-tools" aria-label="Map view controls"><button title="Reset map view" aria-label="Reset map position" onClick={resetCamera}>⟳</button></div>
       {compact && !large && <button type="button" className="rf-ring-toggle" aria-pressed={greenRings} onClick={()=>setGreenRings(v=>!v)}>Rings {greenRings ? "✓" : "○"}</button>}
       {compact && !large && <div className="rf-compact-wind" aria-label="Forecast wind"><span style={{transform:`rotate(${mapWindRotation}deg)`}}>{wind ? "↑" : "—"}</span><b>{wind ? Math.round(wind.speed)+" mph" : "Wind —"}</b></div>}
       {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
