@@ -63,6 +63,36 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }, [line,hole.outline])
   const aerial = compact && failedDetail !== detail.image ? detail : bundledAerial
   useEffect(() => { setImageFailed(false) }, [aerial?.image])
+  // Settle the camera before fetching fresh imagery. Keep the overview beneath
+  // the tiles so panning is immediate and a failed request never blanks the map.
+  const [tileCamera, setTileCamera] = useState(camera)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTileCamera(camera), 220)
+    return () => window.clearTimeout(timer)
+  }, [camera])
+  const tiles = useMemo(() => {
+    if (terrain) return []
+    const c = tileCamera
+    const corners = [[-90,-100],[450,-100],[-90,560],[450,560]].map(([x,y]) => projection.unproject([(x-c.x)/c.z,(y-c.y)/c.z]))
+    const xs = corners.map(p => p[0]), ys = corners.map(p => p[1])
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    // Stable geographic grid: requests are reusable while panning. Higher zoom
+    // requests smaller geographic areas at the same pixel dimensions.
+    const desired = Math.max(maxX-minX,maxY-minY)/3
+    const step = Math.pow(2,Math.ceil(Math.log2(desired)))
+    const result: {key:string;image:string;transform:string}[] = []
+    for(let x=Math.floor(minX/step);x<Math.ceil(maxX/step);x++) {
+      for(let y=Math.floor(minY/step);y<Math.ceil(maxY/step);y++) {
+        const w=x*step,e=(x+1)*step,s=y*step,n=(y+1)*step
+        const tl=projection.project([w,n]),tr=projection.project([e,n]),bl=projection.project([w,s])
+        const transform=`matrix(${tr[0]-tl[0]} ${tr[1]-tl[1]} ${bl[0]-tl[0]} ${bl[1]-tl[1]} ${tl[0]} ${tl[1]})`
+        const bbox=[w,s,e,n].join(",")
+        const key=`${step}:${x}:${y}`
+        result.push({key,transform,image:`https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=768,768&format=jpg&f=image`})
+      }
+    }
+    return result.slice(0,16)
+  }, [tileCamera,projection,terrain])
   const selected = target ?? hole.center
   const shotOrigin = user ?? line[0]
   const heading = distanceYards(shotOrigin, selected) >= 1 ? bearing(shotOrigin, selected) : null
@@ -119,7 +149,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     } else {
       const start=startPoint.current
       if (start && Math.hypot(p.x-start.x,p.y-start.y)>5) gesture.current=true
-      if (draggingTarget.current && gesture.current) { const x=(p.x-c.x)/c.z,y=(p.y-c.y)/c.z; setTarget(projection.unproject([Math.max(0,Math.min(360,x)),Math.max(0,Math.min(460,y))])) }
+      if (draggingTarget.current && gesture.current) { const x=(p.x-c.x)/c.z,y=(p.y-c.y)/c.z; setTarget(projection.unproject([x,y])) }
       else if (gesture.current) moveCamera({z:c.z,x:c.x+p.x-old.x,y:c.y+p.y-old.y})
     }
     fingers.current.set(event.pointerId,{x:p.x,y:p.y})
@@ -130,7 +160,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       const p=svgPoint(event.currentTarget,event.clientX,event.clientY), c=cameraRef.current
       if (p) {
         const x=(p.x-c.x)/c.z,y=(p.y-c.y)/c.z
-        if(x>=0 && x<=360 && y>=0 && y<=460) setTarget(projection.unproject([x,y]))
+        if(Number.isFinite(x) && Number.isFinite(y)) setTarget(projection.unproject([x,y]))
       }
     }
     fingers.current.delete(event.pointerId)
@@ -167,6 +197,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       <rect x="-1000" y="-1000" width="2360" height="2460" fill={terrain || imageFailed || !aerial ? `url(#${id}-grass)` : '#354c32'} />
       {(terrain || imageFailed || !aerial) && nearbyLayers.map((layer, i) => <g key={i} fill={fills[layer.kind]} stroke="#304b2b" strokeWidth="0.7" filter={`url(#${id}-relief)`}>{layer.polygons.map((poly, j) => <path key={j} d={poly.map(path).join(' ')} fillRule="evenodd" />)}{['fairway', 'green', 'tee'].includes(layer.kind) && layer.polygons.map((poly, j) => <path key={`stripe-${j}`} d={poly.map(path).join(' ')} fill={`url(#${id}-mown)`} stroke="none" fillRule="evenodd" />)}</g>)}
       {!terrain && aerial && !imageFailed && <image href={aerial.image} x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform={transform} onError={() => { if (aerial.image === detail.image) setFailedDetail(detail.image); else setImageFailed(true) }} />}
+      {!terrain && tiles.map(tile => <image key={tile.key} href={tile.image} width="1" height="1" preserveAspectRatio="none" transform={tile.transform} pointerEvents="none" onError={event => { event.currentTarget.style.visibility="hidden" }} onLoad={event => { event.currentTarget.style.visibility="visible" }} />)}
       <rect width="360" height="460" fill="#071710" opacity={compact ? 0 : .7} mask={`url(#${id}-focus)`} pointerEvents="none" />
       {!compact && <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />}
       {rings && !teePreview && !greenView && <g fill="none" stroke="#e5f3c5" strokeWidth="1" opacity=".8" pointerEvents="none">{[50, 100, 150, 200, 250].map(yards => {
@@ -221,7 +252,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     <div className="rf-map-heading"><span>HOLE {hole.number} <small>GPS MAP</small></span><button onClick={() => setExpanded(true)} aria-label="Expand hole map">Expand ↗</button></div>
     <div className="rf-map-stage">{map()}{overlay()}{!compact && <button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView); resetCamera() }}>{greenView ? 'Whole hole' : 'Focus green'}</button>}</div>{!compact && <>{conditions()}{controls()}</>}
     {!compact && <p className="rf-map-hint">{teePreview ? 'Selected tee yardage shown above' : 'Tap a landing spot to measure'}{!position ? ' · Course overview' : ' · Blue circle shows GPS uncertainty'}</p>}
-    {aerial && !terrain && !imageFailed && <p className="rf-map-credit"><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer" target="_blank" rel="noopener noreferrer">Aerial: USDA / USGS</a> · Historical imagery</p>}
+    {aerial && !terrain && !imageFailed && <p className="rf-map-credit"><a href="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer" target="_blank" rel="noopener noreferrer">Aerial: USDA / USGS NAIP Plus</a> · Historical imagery</p>}
     {expanded && createPortal(<dialog ref={dialog} className="rf-map-dialog" onCancel={e => { e.preventDefault(); setExpanded(false) }}>
       <div className="rf-map-heading"><span>{courseName} · Hole {hole.number}</span><button autoFocus onClick={() => setExpanded(false)}>Close map</button></div>
         <div className="rf-map-stage">{map(true)}{overlay(true)}<button className="rf-map-view-toggle" onClick={() => { setGreenView(!greenView) }}>{greenView ? 'Whole hole' : 'Focus green'}</button></div>{conditions(true)}{controls()}
