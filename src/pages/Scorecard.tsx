@@ -148,7 +148,11 @@ function MatchScorecard() {
 
   return (
     <div className={scoreView === 'hole' && course ? "ferda-immersive-page" : "min-h-screen"} style={{ background: '#FDF8E8' }}>
-      {/* Back nav */}
+      {scoreView === 'hole' && course && <header className="club-header">
+        <button onClick={() => navigate(href(base))} aria-label="Return to tournament leaderboard"><strong>{data.name || 'Ferda Open'}</strong><small>{subtitle}</small></button>
+        <button className="club-card-icon" onClick={() => setScoreView('table')} aria-label="Open full match scorecard" title="Full scorecard"><svg width="30" height="25" viewBox="0 0 30 25" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="1" y="2" width="28" height="21" rx="3"/><path d="M2 9h26M2 16h26M10 9v13m10-13v13"/></svg></button>
+      </header>}
+      <div hidden={scoreView === 'hole' && !!course}>
       <div style={{ background: '#006747' }} className="ferda-match-header px-3 py-1.5 flex items-center gap-2">
         <button onClick={() => navigate(href(base))} className="text-white opacity-75 active:opacity-50 text-lg leading-none">
           ←
@@ -170,6 +174,7 @@ function MatchScorecard() {
         <button type="button" role="tab" aria-selected={scoreView === 'hole'} onClick={() => setScoreView('hole')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'hole' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Hole view</button>
         <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
       </div>
+      </div>
       {showRangefinder && <RangefinderDialog onClose={() => setShowRangefinder(false)} context={course?.name} />}
 
       {saveStatus !== 'idle' && (
@@ -189,7 +194,8 @@ function MatchScorecard() {
         </div>
       )}
 
-      {scoreView === 'hole' && course && activeHole !== undefined && <HoleScoreView
+      {course && activeHole !== undefined && <div className="club-hole-host" hidden={scoreView !== 'hole'}><HoleScoreView
+        statusLine={status.isComplete && status.result ? `Match final · ${status.result.winner === 'team1' ? data.teams.team1.name : status.result.winner === 'team2' ? data.teams.team2.name : ''} ${status.result.text}` : status.holesPlayed ? `${status.t1Up ? `${status.t1Up > 0 ? data.teams.team1.name : data.teams.team2.name} leads by ${Math.abs(status.t1Up)}` : 'All square'} thru ${status.holesPlayed}` : 'Match starting'}
         match={matchWithLocal}
         players={data.players}
         rules={rules}
@@ -200,7 +206,7 @@ function MatchScorecard() {
         onOpenRangefinder={() => setShowRangefinder(true)}
         team1Name={data.teams.team1.name}
         team2Name={data.teams.team2.name}
-      />}
+      /></div>}
 
       {/* Traditional table remains available as a secondary view. */}
       {scoreView === 'table' && course && (

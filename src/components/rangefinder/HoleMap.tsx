@@ -28,7 +28,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const fingers = useRef(new Map<number, {x:number,y:number}>())
   const gesture = useRef(false)
   const draggingTarget = useRef(false)
-  const [greenRings, setGreenRings] = useState(true)
+  const [greenRings, setGreenRings] = useState(!compact)
   const startPoint = useRef<{x:number,y:number} | null>(null)
   function moveCamera(next: {x:number,y:number,z:number}) {
     const z = Math.max(.8, Math.min(4,next.z))
@@ -251,7 +251,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       </button>}
       {(!compact || large) && <div className="rf-map-hole-banner"><div><button aria-label="Previous hole" disabled={hole.number === 1} onClick={() => onHoleChange(-1)}>‹</button><span><small>{courseName}</small><strong>⚑ Hole {hole.number}</strong></span><button aria-label="Next hole" disabled={hole.number === lastHole} onClick={() => onHoleChange(1)}>›</button></div><p>{scorecardYards === null ? "GPS map · tee scorecard unavailable" : <>{teeLabel} tees <b>· {scorecardYards} yd</b></>}</p></div>}
       <div className="rf-map-yardage-hud" aria-label={teePreview ? 'Selected tee yardage' : 'GPS green yardages'}>
-        <small>{teePreview ? `${teePreview.name} tees` : 'GPS · yards'}</small>
+        <small>{teePreview ? (compact ? `From ${teePreview.name.toLowerCase()} tee` : `${teePreview.name} tees`) : 'GPS · yards'}</small>
         {teePreview ? <><strong>{teePreview.yards}<em> yd</em></strong>{!compact && <small>Scorecard</small>}</> : <>{(['back', 'center', 'front'] as const).map(k => <div key={k} className={k === 'center' ? 'rf-hud-middle' : ''}><span>{k === 'center' ? 'Middle' : k === 'back' ? 'Back' : 'Front'}</span><b>{greenYards?.[k] != null ? Math.round(greenYards[k]!) : '—'}</b></div>)}{!greenYards && <small>Waiting for GPS</small>}</>}
       </div>
       {target && <div className="rf-map-target-hud"><small>{user ? "GPS" : "Mapped tee"} to target</small><strong>{yardage} yd</strong><small>Then {Math.round(distanceYards(target, hole.center))} yd to middle</small><button onClick={() => setTarget(null)}>Reset target</button></div>}
