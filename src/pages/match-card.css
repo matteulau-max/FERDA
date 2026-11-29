@@ -12,3 +12,12 @@
 .match-card-grid td:last-child { font-size:11px; }
 .match-card-grid [data-won=true] { display:inline-block; padding:2px 5px; border-radius:5px; background:#e2efa0; font-weight:700; }
 .match-card-sheet summary { padding:16px; cursor:pointer; font-weight:600; }
+.match-card-grid caption small,.gross-subtotal small { display:block; font:10px/1.4 system-ui,sans-serif; }
+.match-card-grid .gross-mark { position:relative; display:inline-grid; place-items:center; width:26px; height:26px; padding:0; border:1px solid transparent; border-radius:0; }
+.match-card-grid .gross-mark[data-shape] { border-color:currentColor; }
+.match-card-grid .gross-mark[data-shape=circle] { border-radius:50%; }
+.gross-mark[data-double=true]::before { content:''; position:absolute; inset:2px; border:1px solid currentColor; border-radius:inherit; pointer-events:none; }
+.gross-mark sup { position:absolute; bottom:100%; right:-2px; margin-bottom:-4px; background:#faf6ee; color:#174327; font:700 11px/8px system-ui; letter-spacing:0; }
+.gross-subtotal { background:#e9ecdf; }
+.match-card-grid tfoot { color:#faf6ee; }
+.match-card-grid tfoot tr { background:#103421; }
