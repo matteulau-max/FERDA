@@ -112,6 +112,7 @@ export function Leaderboard() {
         <div>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')} {status.t1Up>0 && badge}</div>
         <small className="text-xs text-center">{status.isComplete ? (status.t1Up ? 'Final' : 'Halved') : status.holesPlayed ? (status.t1Up ? 'Thru ' : 'Tied thru ')+status.holesPlayed : 'Upcoming'}</small>
         <div className="text-right">{status.t1Up<0 && badge} {match.team2Players.map(n=>n.split(' ')[0]).join(' / ')}</div>
+        {round.rules.scoring === 'Match Play' && status.holesPlayed > 0 && !status.isComplete && <small className="col-span-3 text-xs text-[#496454]">{matchOutlook(status.t1Up,status.holesRemaining,teams.team1.name,teams.team2.name)}</small>}
       </Link>
     })}</section>}
     <details><summary className="py-2">Player standings</summary>
@@ -122,6 +123,16 @@ export function Leaderboard() {
         Live tournament leaderboard
       </footer>
     </div>
+}
+
+function matchOutlook(up: number, remaining: number, first: string, second: string) {
+  if (up === 0) return remaining === 1 ? 'Win the last hole to win the match. A half ties it.' : `${remaining} to play · Either side wins by taking more holes than it loses.`
+  const leader = up > 0 ? first : second
+  const trailer = up > 0 ? second : first
+  const lead = Math.abs(up)
+  if (lead === remaining) return `${leader} wins with any win or half. ${trailer} must win every remaining hole to tie.`
+  if (lead === remaining - 1) return `${remaining} to play · ${trailer} must win every hole to win, or win ${lead} and halve one to tie. Otherwise ${leader} wins.`
+  return `${remaining} to play · ${trailer} needs at least ${lead + 1} more wins than losses to win, or ${lead} more to tie. Otherwise ${leader} wins.`
 }
 
 function LoadingSkeleton() {
