@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { Match, Player, SessionCourse, SessionRules } from '../lib/types'
-import { computeMatchStrokes } from '../lib/matchPlay'
+import { computeMatchStrokes, holeWinnerHighlights } from '../lib/matchPlay'
 import { GolfGps } from './rangefinder/GolfGps'
 
 type Props = {
@@ -27,6 +27,9 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
     { key: 'team1' as const, name: team1Name, players: rules.format === 'Scramble' ? match.team1Players.slice(0, 1) : match.team1Players },
     { key: 'team2' as const, name: team2Name, players: rules.format === 'Scramble' ? match.team2Players.slice(0, 1) : match.team2Players },
   ]
+  const winner = holeWinnerHighlights(match, rules, players, course)[hole.number]
+  const scored = sides.every(side => side.players.length > 0 && side.players.every(player => (match.scores[hole.number]?.[side.key]?.[player] ?? 0) > 0))
+  const holeResult = winner ? `${winner.side === "team1" ? team1Name : team2Name} ${rules.scoring === "Match Play" ? "wins hole" : "lower net"}` : scored ? (rules.scoring === "Match Play" ? "Hole halved" : "Net tied") : "Hole in play"
   const holes = [...course.holes].sort((a, b) => a.number - b.number)
   const index = holes.findIndex(h => h.number === holeNumber)
 
@@ -52,11 +55,11 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
             ? (side.key === 'team1' ? allocatedStrokes.t1TeamStrokesPerHole[hole.number] : allocatedStrokes.t2TeamStrokesPerHole[hole.number]) ?? 0
             : (side.key === 'team1' ? allocatedStrokes.t1PlayerStrokes[player]?.[hole.number] : allocatedStrokes.t2PlayerStrokes[player]?.[hole.number]) ?? 0
           const net = value ? value - strokes : null
-          return <div key={player} className="flex flex-col items-stretch gap-0 border-t border-gray-100 px-1 py-0.5">
+          return <div key={player} className={`flex flex-col items-stretch gap-0 border-t border-gray-100 px-1 py-0.5${winner?.side === side.key && winner.players.includes(player) ? " ferda-winning-score" : ""}`}>
             <span className="min-w-0 flex items-center justify-between gap-1 text-xs font-semibold text-[#19271f]">
               <span className="inline-flex flex-wrap items-center gap-1">
                 <span className="ferda-player-name" title={player}>{player}</span>
-                {strokes > 0 && <span aria-label={`${strokes} handicap ${strokes === 1 ? 'stroke' : 'strokes'} received on this hole`} title={`${strokes} handicap strokes on hole ${hole.number}`} className="inline-flex items-center gap-0.5 text-[#006747]">
+                {strokes > 0 && <span aria-label={`${strokes} handicap ${strokes === 1 ? 'stroke' : 'strokes'} received on this hole`} title={`${strokes} handicap strokes on hole ${hole.number}`} className="ferda-handicap-dots inline-flex items-center gap-0.5">
                   {Array.from({ length: strokes }, (_, i) => <span aria-hidden="true" key={i} className="text-[10px] leading-none">●</span>)}
                 </span>}
               </span>
@@ -74,6 +77,7 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
       </div>)}
       
     </section>
+    <div role="status" className={`ferda-hole-result ${winner ? "is-won" : scored ? "is-tied" : ""}`}>{holeResult}</div>
 
     {onOpenRangefinder && <button type="button" onClick={onOpenRangefinder} className="ferda-slope-button">Slope ↗</button>}</>}</aside>
 
