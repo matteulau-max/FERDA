@@ -190,6 +190,11 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     const transform = `matrix(${tr[0]-tl[0]} ${tr[1]-tl[1]} ${bl[0]-tl[0]} ${bl[1]-tl[1]} ${tl[0]} ${tl[1]})`
     const route = line.map(p => project(p).join(',')).join(' ')
     const visibleTee = teePoint[1] > 0 && teePoint[1] < 460
+    // Counteract the vertical foreshortening for readable map labels while
+    // preserving their geographic anchors on the pitched map plane.
+    const labelStretch = 1 / Math.cos(pitch * Math.PI / 180)
+    const labelTransform = (x:number,y:number) => `translate(${x} ${y}) scale(1 ${labelStretch}) translate(${-x} ${-y})`
+
 
     return <svg className="rf-hole-svg rf-perspective-map" style={{transform:`perspective(1000px) rotateX(${pitch}deg)`,transformOrigin:"50% 50%",width:"100%",height:"100%",maxWidth:"none",maxHeight:"none"}} viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
       <title>{courseName} · Hole {hole.number}</title>
@@ -213,24 +218,24 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       {!compact && <rect width="360" height="460" fill={`url(#${id}-shade)`} pointerEvents="none" />}
       {rings && !teePreview && !greenView && <g fill="none" stroke="#e5f3c5" strokeWidth="1" opacity=".8" pointerEvents="none">{[50, 100, 150, 200, 250].map(yards => {
         const origin = userPoint ?? teePoint, radius = yards * .9144 * projection.scale
-        return <g key={yards}><circle cx={origin[0]} cy={origin[1]} r={radius} strokeDasharray="3 5" /><text x={origin[0] + 7} y={origin[1] - radius + 11} fill="white" stroke="#243b2b" strokeWidth="2.5" paintOrder="stroke" fontSize="10">{yards} yd</text></g>
+        return <g key={yards}><circle cx={origin[0]} cy={origin[1]} r={radius} strokeDasharray="3 5" /><text transform={labelTransform(origin[0]+7,origin[1]-radius+11)} x={origin[0] + 7} y={origin[1] - radius + 11} fill="white" stroke="#243b2b" strokeWidth="2.5" paintOrder="stroke" fontSize="10">{yards} yd</text></g>
       })}<circle cx={(userPoint ?? teePoint)[0]} cy={(userPoint ?? teePoint)[1]} r={carry * .9144 * projection.scale} stroke="#e4ed8d" strokeWidth="2" /><text x={(userPoint ?? teePoint)[0] - 7} y={(userPoint ?? teePoint)[1] - carry * .9144 * projection.scale - 5} textAnchor="end" fill="#f5ffc4" stroke="#243b2b" strokeWidth="3" paintOrder="stroke" fontSize="11">Carry {carry}</text></g>}
-      {compact && greenRings && !greenView && [50,100,150,200].map(y=>{const r=y*.9144*projection.scale;return <g key={y} pointerEvents="none"><circle cx={greenPoint[0]} cy={greenPoint[1]} r={r} fill="none" stroke="white" strokeWidth={1/camera.z} strokeOpacity=".65" strokeDasharray={`${3/camera.z} ${4/camera.z}`}/><text x={greenPoint[0]+5/camera.z} y={greenPoint[1]+r-3/camera.z} fontSize={11/camera.z} fill="white" stroke="#14271e" strokeWidth={3/camera.z} paintOrder="stroke">{y} yd</text></g>})}
+      {compact && greenRings && !greenView && [50,100,150,200].map(y=>{const r=y*.9144*projection.scale;return <g key={y} pointerEvents="none"><circle cx={greenPoint[0]} cy={greenPoint[1]} r={r} fill="none" stroke="white" strokeWidth={1/camera.z} strokeOpacity=".65" strokeDasharray={`${3/camera.z} ${4/camera.z}`}/><text transform={labelTransform(greenPoint[0]+5/camera.z,greenPoint[1]+r-3/camera.z)} x={greenPoint[0]+5/camera.z} y={greenPoint[1]+r-3/camera.z} fontSize={11/camera.z} fill="white" stroke="#14271e" strokeWidth={3/camera.z} paintOrder="stroke">{y} yd</text></g>})}
       <polyline points={route} stroke="white" strokeWidth={compact ? 1.8 : 1.2} strokeDasharray="3 6" fill="none" opacity=".85" />
       <path d={path(hole.outline)} fill="#b8d86c" fillOpacity=".12" stroke="#d7ed9a" strokeWidth="1.1" />
-      {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
+      {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text transform={labelTransform(teePoint[0],teePoint[1]+19)} x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
       <g transform={`translate(${greenPoint[0]},${greenPoint[1]})`}><circle r="5" fill="#122b20" stroke="white" strokeWidth="1.5" /><path d="M0,0 V-21 L13,-17 L0,-13" fill="#d2ed77" stroke="#d2ed77" strokeWidth="1.4" /></g>
       {userPoint && <>
         <line x1={userPoint[0]} y1={userPoint[1]} x2={selectedPoint[0]} y2={selectedPoint[1]} stroke="white" strokeWidth="2" />
         <circle cx={userPoint[0]} cy={userPoint[1]} r={position!.accuracy * projection.scale} fill="#3185d9" fillOpacity=".13" stroke="#3185d9" strokeOpacity=".35" />
         <circle cx={userPoint[0]} cy={userPoint[1]} r="6" fill="#267aca" stroke="white" strokeWidth="2.5" />
-        <text x={userPoint[0]} y={userPoint[1] + 21} textAnchor="middle" className="rf-map-label">YOU</text>
+        <text transform={labelTransform(userPoint[0],userPoint[1]+21)} x={userPoint[0]} y={userPoint[1] + 21} textAnchor="middle" className="rf-map-label">YOU</text>
       </>}
       {target && <><path d={`M${originPoint.join(",")} L${selectedPoint.join(",")} L${greenPoint.join(",")}`} fill="none" stroke="white" strokeWidth={2/camera.z} strokeDasharray={`${5/camera.z} ${3/camera.z}`} /><g stroke="white" strokeWidth="1.5"><circle cx={selectedPoint[0]} cy={selectedPoint[1]} r={11/camera.z} fill="#0e241b" fillOpacity=".55" /><path d={`M${selectedPoint[0]-11/camera.z},${selectedPoint[1]}h${22/camera.z} M${selectedPoint[0]},${selectedPoint[1]-11/camera.z}v${22/camera.z}`} /></g></>}
-      {target && [[originPoint,selectedPoint,yardage],[selectedPoint,greenPoint,Math.round(distanceYards(target,hole.center))]].map(([a,b,n],i)=>{ const p=a as number[],q=b as number[]; return <g key={i} transform={`translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) scale(${1/camera.z})`} pointerEvents="none"><rect x="-25" y="-12" width="50" height="24" rx="12" fill="#14271e" stroke="white"/><text y="5" textAnchor="middle" fill="white" fontSize="13" fontWeight="700">{n as number}</text></g>})}
+      {target && [[originPoint,selectedPoint,yardage],[selectedPoint,greenPoint,Math.round(distanceYards(target,hole.center))]].map(([a,b,n],i)=>{ const p=a as number[],q=b as number[]; return <g key={i} transform={`translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) scale(${1/camera.z} ${labelStretch/camera.z})`} pointerEvents="none"><rect x="-25" y="-12" width="50" height="24" rx="12" fill="#14271e" stroke="white"/><text y="5" textAnchor="middle" fill="white" fontSize="13" fontWeight="700">{n as number}</text></g>})}
       </g>
       <g transform="translate(332 27)" stroke="white" fill="white"><line x2={projection.north[0] * 13} y2={projection.north[1] * 13} strokeWidth="2" /><circle r="2" /><text x={projection.north[0] * 22} y={projection.north[1] * 22 + 3} textAnchor="middle" stroke="none" fontSize="10">N</text></g>
-      {userPoint && !target && <g transform={`translate(${Math.max(35, Math.min(325,(userPoint[0]+selectedPoint[0])/2))},${Math.max(30,Math.min(425,(userPoint[1]+selectedPoint[1])/2))})`}><rect x="-29" y="-14" width="58" height="28" rx="14" fill="#11221c" stroke="white" /><text textAnchor="middle" y="5" fill="white" fontSize="15" fontWeight="700">{yardage}</text></g>}
+      {userPoint && !target && <g transform={`translate(${Math.max(35, Math.min(325,(userPoint[0]+selectedPoint[0])/2))},${Math.max(30,Math.min(425,(userPoint[1]+selectedPoint[1])/2))}) scale(1 ${labelStretch})`}><rect x="-29" y="-14" width="58" height="28" rx="14" fill="#11221c" stroke="white" /><text textAnchor="middle" y="5" fill="white" fontSize="15" fontWeight="700">{yardage}</text></g>}
       <text x="14" y="442" opacity="0" fontSize="10" fill="white">{terrain || imageFailed ? 'Illustrated · mapped features' : 'Aerial'} · {greenView ? 'Green view' : 'Selected hole'} · Hole {hole.number}</text>
     </svg>
   }
