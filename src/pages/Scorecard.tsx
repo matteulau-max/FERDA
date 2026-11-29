@@ -178,8 +178,18 @@ function MatchScorecard() {
   const nines = [holeNumbers.filter(n => n <= 9), holeNumbers.filter(n => n > 9)].filter(holes => holes.length)
   function totalRow(label: string, holes: number[]) {
     return <tr className="gross-subtotal"><th scope="row">{label}</th>{sides.flatMap(side => side.golfers.map(name => {
-      const scores = holes.map(n => localScores[n]?.[side.key]?.[name] ?? 0).filter(score => score > 0)
-      return <td key={side.key+name}><strong>{scores.length ? scores.reduce((sum, score) => sum + score, 0) : '–'}</strong><small>{scores.length}/{holes.length}</small></td>
+      let gross = 0
+      let par = 0
+      for (const hole of course?.holes ?? []) {
+        const score = localScores[hole.number]?.[side.key]?.[name]
+        if (holes.includes(hole.number) && score && score > 0) {
+          gross += score
+          par += hole.par
+        }
+      }
+      const diff = gross - par
+      const relative = diff === 0 ? 'E' : diff > 0 ? '+' + diff : String(diff)
+      return <td key={side.key+name}><strong>{gross || '–'}</strong>{gross > 0 && <small title="Gross score relative to par">{relative}</small>}</td>
     }))}<td /></tr>
   }
   return (
