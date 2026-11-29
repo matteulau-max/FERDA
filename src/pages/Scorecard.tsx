@@ -222,6 +222,7 @@ function MatchScorecard() {
 
       <dialog ref={dialogRef} className="match-card-sheet" aria-label="Full match scorecard" onCancel={() => setScoreView('hole')}>
         <header><div><small>{subtitle}</small><h1>Match scorecard</h1></div><button onClick={() => setScoreView('hole')}>Hole view ↓</button></header>
+        <div className="match-card-scroll">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
         {course ? <table className="match-card-grid"><caption>{course.name} · Gross scores<small>Circle under par · Box over par · Double outline for 2+ · Dot per handicap stroke</small></caption><thead><tr><th rowSpan={2}>Hole</th>{sides.map(side => <th key={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Match</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
         {nines.map(holes => <tbody key={holes[0]}>{holes.map(n => {
@@ -294,7 +295,7 @@ function MatchScorecard() {
       {cardOpen && <footer className="text-center text-[10px] font-body text-gray-400 py-1">
         Scores auto-saved · Updates every 10s
       </footer>}
-      </details></dialog>
+      </details></div></dialog>
     </div>
   )
 }
