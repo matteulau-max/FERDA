@@ -196,3 +196,7 @@
 .ferda-hole-result.is-tied{background:#53665c;color:white}
 .ferda-score-list .ferda-handicap-dots{color:#c9e77d}
 .ferda-score-list .ferda-winning-score{background:#72bd7833}
+
+/* Keep the distance HUD clear of the two attribution rows on mobile. */
+.ferda-map-canvas .rf-map-yardage-hud{bottom:36px;top:auto;left:8px;z-index:3;max-width:calc(100% - 16px)}
+.ferda-map-canvas .rf-map-target-hud{bottom:36px;top:auto}
