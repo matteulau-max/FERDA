@@ -1,0 +1,14 @@
+.match-card-sheet { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,480px); max-width:100%; max-height:86dvh; overflow:auto; overscroll-behavior:contain; padding:0 0 max(14px,env(safe-area-inset-bottom)); border:0; border-radius:20px 20px 0 0; background:#faf6ee; color:#173525; box-shadow:0 -8px 36px #10261b38; }
+.match-card-sheet::backdrop { background:#10251d5c; }
+.match-card-sheet>header { position:sticky; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center; gap:8px; background:#103421; color:#faf6ee; padding:12px 16px; }
+.match-card-sheet h1 { font:700 23px Georgia,serif; }
+.match-card-sheet header small,.match-card-grid caption { font:12px system-ui,sans-serif; }
+.match-card-sheet header button { min-height:44px; padding:0 8px; font:600 14px Georgia,serif; }
+.match-card-grid { width:100%; border-collapse:collapse; font:14px system-ui,sans-serif; font-variant-numeric:tabular-nums; text-align:center; }
+.match-card-grid caption { padding:12px; text-align:left; }
+.match-card-grid thead { background:#e9ecdf; }
+.match-card-grid th,.match-card-grid td { padding:5px 2px; border-bottom:1px solid #dcdccf; }
+.match-card-grid th button { width:100%; min-height:34px; }
+.match-card-grid td:last-child { font-size:11px; }
+.match-card-grid [data-won=true] { display:inline-block; padding:2px 5px; border-radius:5px; background:#e2efa0; font-weight:700; }
+.match-card-sheet summary { padding:16px; cursor:pointer; font-weight:600; }

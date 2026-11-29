@@ -1,4 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
+import './match-card.css'
+import { useFerdaSession } from '../lib/ferdaAuth'
+import { runningStatusByHole, holeWinnerHighlights } from '../lib/matchPlay'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTournament } from '../hooks/useTournament'
 import { useScoreSave } from '../hooks/useScoreSave'
@@ -8,7 +11,6 @@ import { ScoreTable } from '../components/ScoreTable'
 import { HoleScoreView } from '../components/HoleScoreView'
 import { HandicapInfo } from '../components/HandicapInfo'
 import { MatchWormChart } from '../components/MatchWormChart'
-import { OverflowMenu } from '../components/OverflowMenu'
 import { calcMatchStatus, totalPoints, calcSessionTotals } from '../lib/matchPlay'
 import { tournamentHighlights } from '../lib/teamPulseHighlights'
 import { courseForSession, sessionRules } from '../lib/holes'
@@ -28,7 +30,23 @@ function MatchScorecard() {
   const { data, loading, refetch } = useTournament(API_URL, slug)
   const { save } = useScoreSave(API_URL, slug)
   const [showTeamPulse, setShowTeamPulse] = useState(false)
-  const [scoreView, setScoreView] = useState<'hole' | 'table'>('hole')
+  const [scoreView, setScoreView] = useState<'hole' | 'table' | null>(() => new URLSearchParams(location.search).has('hole') ? 'hole' : null)
+  const token = useFerdaSession()?.access_token
+  const eventSlug = slug || data?.slug
+  const [viewer, setViewer] = useState('')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    setViewer('')
+    if (token) fetch(eventSlug ? '/api/register?t=' + encodeURIComponent(eventSlug) : '/api/profile', {
+      headers: { Authorization: 'Bearer ' + token }, signal: controller.signal, cache: 'no-store'
+    }).then(async response => {
+      if (!response.ok) return
+      const body = await response.json()
+      if (!controller.signal.aborted) setViewer((body.registration?.full_name || body.profile?.full_name || '').trim().toLowerCase())
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [eventSlug, token])
   const [selectedHole, setSelectedHole] = useState<number | null>(() => Number(new URLSearchParams(window.location.search).get('hole')) || null)
 
   const prefix = 'ferda-score-v1:' + JSON.stringify([API_URL, slug ?? null, matchId]) + ':'
@@ -106,6 +124,13 @@ function MatchScorecard() {
     }
   }
 
+  const participant = [...(match?.team1Players || []), ...(match?.team2Players || [])].some(n => n.trim().toLowerCase() === viewer)
+  const cardOpen = scoreView ? scoreView === 'table' : !participant
+  useEffect(() => {
+    const el = dialogRef.current
+    if (el && cardOpen && !el.open) el.showModal()
+    if (!cardOpen && el?.open) el.close()
+  }, [cardOpen, loading, match?.id])
   if (loading) return <ScorecardSkeleton />
 
   if (!data || !match || !session) {
@@ -144,36 +169,17 @@ function MatchScorecard() {
     rules.useHandicap ? null : 'Gross (no handicaps)',
   ].filter(Boolean).join(' · ')
 
+  const sides = (['team1', 'team2'] as const).map(key => ({
+    key, name: data.teams[key].name, golfers: (key === 'team1' ? match.team1Players : match.team2Players).slice(0, rules.format === 'Scramble' ? 1 : undefined)
+  }))
+  const standings = new Map(cardOpen && course ? runningStatusByHole(matchWithLocal, rules, data.players, course).map(p => [p.hole, p.t1Up] as const) : [])
+  const winners = course && cardOpen ? holeWinnerHighlights(matchWithLocal, rules, data.players, course) : {}
   return (
-    <div className={scoreView === 'hole' && course ? "ferda-immersive-page" : "min-h-screen"} style={{ background: '#FDF8E8' }}>
-      {scoreView === 'hole' && course && <header className="club-header">
+    <div className="ferda-immersive-page" style={{ background: '#FDF8E8' }}>
+      {<header className="club-header">
         <button onClick={() => navigate(href(base))} aria-label="Return to tournament leaderboard"><strong>{data.name || 'Ferda Open'}</strong><small>{subtitle}</small></button>
         <button className="club-card-icon" onClick={() => setScoreView('table')} aria-label="Open full match scorecard" title="Full scorecard"><svg width="30" height="25" viewBox="0 0 30 25" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="1" y="2" width="28" height="21" rx="3"/><path d="M2 9h26M2 16h26M10 9v13m10-13v13"/></svg></button>
       </header>}
-      <div hidden={scoreView === 'hole' && !!course}>
-      <div style={{ background: '#006747' }} className="ferda-match-header px-3 py-1.5 flex items-center gap-2">
-        <button onClick={() => navigate(href(base))} className="text-white opacity-75 active:opacity-50 text-lg leading-none">
-          ←
-        </button>
-        <div className="flex-1 min-w-0">
-          <p className="text-white font-serif font-semibold text-sm leading-tight">
-            {match.team1Players.join(' / ')} vs {match.team2Players.join(' / ')}
-          </p>
-          <p className="text-white/60 font-body text-xs">{subtitle}</p>
-        </div>
-        <OverflowMenu />
-      </div>
-
-      <div className="ferda-pulse-wrap"><TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} /></div>
-      <div className="ferda-match-status sticky top-0 z-20 shadow-sm">
-        <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
-      </div>
-      <div className="ferda-view-tabs mx-auto flex max-w-xl gap-1 px-2 pt-1" role="tablist" aria-label="Scoring display">
-        <button type="button" role="tab" aria-selected={scoreView === 'hole'} onClick={() => setScoreView('hole')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'hole' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Hole view</button>
-        <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
-      </div>
-      </div>
-
       {saveStatus !== 'idle' && (
         <div
           className="px-3 py-0.5 text-[10px] font-body flex items-center gap-1.5"
@@ -191,7 +197,7 @@ function MatchScorecard() {
         </div>
       )}
 
-      {course && activeHole !== undefined && <div className="club-hole-host" hidden={scoreView !== 'hole'}><HoleScoreView
+      {course && activeHole !== undefined && <div className="club-hole-host"><HoleScoreView
         statusLine={status.isComplete && status.result ? `Match final · ${status.result.winner === 'team1' ? data.teams.team1.name : status.result.winner === 'team2' ? data.teams.team2.name : ''} ${status.result.text}` : status.holesPlayed ? `${status.t1Up ? `${status.t1Up > 0 ? data.teams.team1.name : data.teams.team2.name} leads by ${Math.abs(status.t1Up)}` : 'All square'} thru ${status.holesPlayed}` : 'Match starting'}
         eventPoints={totalPoints(data.sessions.map(s => s === session ? { ...s, matches: s.matches.map(m => m.id === match.id ? matchWithLocal : m) } : s), data.players, data.courses)}
         sessionMatches={session.matches}
@@ -206,8 +212,17 @@ function MatchScorecard() {
         team2Name={data.teams.team2.name}
       /></div>}
 
-      {/* Traditional table remains available as a secondary view. */}
-      {scoreView === 'table' && course && (
+      <dialog ref={dialogRef} className="match-card-sheet" aria-label="Full match scorecard" onCancel={() => setScoreView('hole')}>
+        <header><div><small>{subtitle}</small><h1>Match scorecard</h1></div><button onClick={() => setScoreView('hole')}>Hole view ↓</button></header>
+        <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
+        {course ? <table className="match-card-grid"><caption>{course.name} · Gross scores</caption><thead><tr><th rowSpan={2}>Hole</th>{sides.map(side => <th key={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Match</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
+        <tbody>{holeNumbers.map(n => {
+          const lead = standings.get(n)
+          return <tr key={n}><th><button aria-label={'Open hole '+n} onClick={() => {setSelectedHole(n); setScoreView('hole')}}>{n}</button></th>{sides.flatMap(side => side.golfers.map(name => <td key={side.key+name}><span data-won={winners[n]?.side === side.key && winners[n]?.players.includes(name)}>{localScores[n]?.[side.key]?.[name] || '–'}</span></td>))}<td>{lead === undefined ? '–' : lead === 0 ? 'Tied' : (lead > 0 ? sides[0].name : sides[1].name)+' +'+Math.abs(lead)}</td></tr>
+        })}</tbody></table> : <p>Course scorecard unavailable.</p>}
+        <details><summary>Scoring details &amp; adjustments</summary>
+        <TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} />
+      {cardOpen && course && (
         <div className="px-0 py-3 flex flex-col gap-4">
           {showFront && (
             <div className="bg-white rounded-xl mx-3 overflow-hidden shadow-sm" style={{ border: '1px solid #e8e5d8' }}>
@@ -239,7 +254,7 @@ function MatchScorecard() {
       )}
 
       {/* Worm chart — only shown once at least 1 hole is scored */}
-      {scoreView === 'table' && status.holesPlayed > 0 && course && (
+      {cardOpen && status.holesPlayed > 0 && course && (
         <div className="mx-3 mb-1">
           <MatchWormChart
             match={matchWithLocal}
@@ -252,15 +267,16 @@ function MatchScorecard() {
         </div>
       )}
 
-      {scoreView === 'table' && course && (
+      {cardOpen && course && (
         <div className="mx-3">
           <HandicapInfo match={match} rules={rules} players={data.players} course={course} />
         </div>
       )}
 
-      {scoreView === 'table' && <footer className="text-center text-[10px] font-body text-gray-400 py-1">
+      {cardOpen && <footer className="text-center text-[10px] font-body text-gray-400 py-1">
         Scores auto-saved · Updates every 10s
       </footer>}
+      </details></dialog>
     </div>
   )
 }
