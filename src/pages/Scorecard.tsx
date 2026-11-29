@@ -155,7 +155,7 @@ function MatchScorecard() {
   const showFront = !!course?.holes.some((h) => h.number <= 9)
   const showBack = !!course?.holes.some((h) => h.number > 9)
   const holeNumbers = [...(course?.holes ?? [])].map(h => h.number).sort((a, b) => a - b)
-  const activeHole = selectedHole !== null && holeNumbers.includes(selectedHole) ? selectedHole : holeNumbers[0]
+  const activeHole = selectedHole !== null && holeNumbers.includes(selectedHole) ? selectedHole : (participant ? holeNumbers.find(n => (['team1','team2'] as const).some(side => { const names = side === 'team1' ? match.team1Players : match.team2Players; return names.slice(0, rules.format === 'Scramble' ? 1 : undefined).some(name => !localScores[n]?.[side]?.[name]) })) ?? holeNumbers[holeNumbers.length-1] : holeNumbers[0])
   const moveHole = (delta: number) => {
     const index = holeNumbers.indexOf(activeHole)
     setSelectedHole(holeNumbers[Math.max(0, Math.min(holeNumbers.length - 1, index + delta))])
@@ -225,7 +225,7 @@ function MatchScorecard() {
         course={course}
         holeNumber={activeHole}
         onHoleChange={moveHole}
-        onScoreChange={handleScoreChange}
+        onScoreChange={(n, side, player, gross) => { setSelectedHole(n); handleScoreChange(n, side, player, gross) }}
         team1Name={data.teams.team1.name}
         team2Name={data.teams.team2.name}
       /></div>}

@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ResumeMatch } from '../components/ResumeMatch'
-import { tournamentHighlights } from '../lib/teamPulseHighlights'
+import { calcMatchStatus, calcSessionTotals, totalPoints } from '../lib/matchPlay'
 import { Link } from 'react-router-dom'
 import { useTournament } from '../hooks/useTournament'
 import { useTournamentRoute } from '../lib/paths'
-import { courseForSession } from '../lib/holes'
-import { HeroScoreboard } from '../components/HeroScoreboard'
-import { SessionCard } from '../components/SessionCard'
+import { courseForSession, sessionRules } from '../lib/holes'
 import { PlayerLeaderboard } from '../components/PlayerLeaderboard'
 import { TabNav } from '../components/TabNav'
 import { OverflowMenu } from '../components/OverflowMenu'
@@ -17,21 +15,7 @@ export function Leaderboard() {
   const { slug, base } = useTournamentRoute()
   const { data, loading, error } = useTournament(API_URL, slug)
 
-  const previous = useRef(new Map<string, string>())
-  const [line, setLine] = useState<ReturnType<typeof tournamentHighlights>[number]>()
-  useEffect(() => {
-    if (!data) return
-    const scores = new Map(data.sessions.flatMap(session => session.matches.map(match =>
-      [match.id, JSON.stringify(match.scores)] as const)))
-    const changed = new Set([...scores].filter(([id, value]) => previous.current.get(id) !== value).map(([id]) => id))
-    previous.current = scores
-    if (!changed.size) return
-    const updates = tournamentHighlights({ ...data, sessions: data.sessions.map(session => ({
-      ...session, matches: session.matches.filter(match => changed.has(match.id)),
-    })) })
-    setLine(old => updates[0] ?? (old && !changed.has(old.matchId) ? old : undefined))
-  }, [data])
-
+  const [selected, setSelected] = useState('')
   if (loading) return <LoadingSkeleton />
 
   if (error || !data) {
@@ -72,43 +56,58 @@ export function Leaderboard() {
   }
 
   const { teams, players, courses, sessions } = data
-  const highlight = line
-
-  return (
-    <div className="min-h-screen" style={{ background: '#FDF8E8' }}>
-      <div className="sticky top-0 z-10">
-        <HeroScoreboard tournament={data} />
-        <TabNav />
+  const rounds = [...sessions].sort((a,b) => a.sortOrder-b.sortOrder).map(session => {
+    const rules = sessionRules(session)
+    const course = courseForSession(courses,session)
+    const rows = session.matches.map(match => ({ match, status: calcMatchStatus(match,rules,players,course) }))
+    return { session, rules, rows }
+  })
+  const round = rounds.find(r => r.session.name === selected) ?? rounds.find(r => r.rows.some(m => !m.status.isComplete && m.status.holesPlayed)) ?? rounds.find(r => r.rows.some(m => !m.status.isComplete)) ?? rounds[0]
+  const won = totalPoints(sessions,players,courses)
+  const projected = {...won}
+  for (const r of rounds) {
+    if (r.rules.scoring === 'Total Stroke Play') {
+      const t = calcSessionTotals(r.session,players,courses)
+      if (!t.isComplete) { projected.team1 += t.points.team1; projected.team2 += t.points.team2 }
+    } else for (const {status} of r.rows) {
+      if (!status.isComplete && status.holesPlayed) {
+        projected.team1 += status.t1Up > 0 ? 1 : status.t1Up === 0 ? .5 : 0
+        projected.team2 += status.t1Up < 0 ? 1 : status.t1Up === 0 ? .5 : 0
+      }
+    }
+  }
+  const fmt = (n:number) => n % 1 === .5 ? (Math.floor(n) || '')+'½' : String(n)
+  const available = rounds.reduce((sum,r) => sum+r.rows.length,0)
+  return <div className="min-h-screen bg-[#faf6ee] text-[#103421]">
+    <header className="bg-[#103421] text-[#faf6ee] px-4 py-3">
+      <div className="flex items-center justify-between"><h1 className="truncate text-xl font-bold">{data.name || 'Ferda Invitational'}</h1><OverflowMenu /></div>
+      {available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play') && <small>{fmt((available+1)/2)} points to win</small>}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center text-center gap-x-3 pt-2">
+        <b>{teams.team1.name}</b><span/><b>{teams.team2.name}</b>
+        <strong className="text-3xl">{fmt(won.team1)}</strong><small>Points won</small><strong className="text-3xl">{fmt(won.team2)}</strong>
+        <span>{fmt(projected.team1)}</span><small>Projected</small><span>{fmt(projected.team2)}</span>
       </div>
-
-      <div className="px-3 py-4 flex flex-col gap-4">
-        <ResumeMatch data={data} />
-        {highlight && <Link className="border-l-2 border-[#006747] px-3 py-2 text-sm" to={`${base}/match/${encodeURIComponent(highlight.matchId)}?hole=${highlight.hole}`}>{highlight.text}</Link>}
-        {[...sessions]
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((session) => {
-            const course = courseForSession(courses, session)
-            if (!course) return null
-            return (
-              <SessionCard
-                key={session.name}
-                session={session}
-                players={players}
-                course={course}
-                courses={courses}
-                team1={teams.team1}
-                team2={teams.team2}
-              />
-            )
-          })}
-        <PlayerLeaderboard sessions={sessions} players={players} courses={courses} />
+    </header><TabNav />
+    <div className="px-3 py-3 flex flex-col gap-3"><ResumeMatch data={data} />
+    {round && <section><div className="flex items-center justify-between border-b py-1"><select aria-label="Session" className="bg-transparent min-h-11 font-bold" value={round.session.name} onChange={e => setSelected(e.target.value)}>{rounds.map(r => <option key={r.session.name}>{r.session.name}</option>)}</select><small>{round.session.format}</small></div>
+    <div className="flex justify-between text-xs py-2 font-bold"><span>{teams.team1.name}</span><span>{teams.team2.name}</span></div>
+    {round.rows.map(({match,status}) => {
+      const margin = status.result?.text ?? (Math.abs(status.t1Up)+(round.rules.scoring === 'Match Play' ? ' UP' : ' ahead'))
+      const badge = <small className={status.isComplete ? 'rounded bg-[#103421] px-2 py-1 text-white' : 'rounded bg-[#e3efae] px-2 py-1'}>{margin}</small>
+      return <Link key={match.id} to={base+'/match/'+encodeURIComponent(match.id)} className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center border-t py-3">
+        <div>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')} {status.t1Up>0 && badge}</div>
+        <small className="text-xs text-center">{status.isComplete ? (status.t1Up ? 'Final' : 'Halved') : status.holesPlayed ? (status.t1Up ? 'Thru ' : 'Tied thru ')+status.holesPlayed : 'Upcoming'}</small>
+        <div className="text-right">{status.t1Up<0 && badge} {match.team2Players.map(n=>n.split(' ')[0]).join(' / ')}</div>
+      </Link>
+    })}</section>}
+    <details><summary className="py-2">Player standings</summary>
+        <PlayerLeaderboard sessions={sessions} players={players} courses={courses} /></details>
       </div>
 
       <footer className="text-center text-xs font-body text-gray-400 py-6">
-        Updates every 15s · Ferda Invitational 2025
+        Live tournament leaderboard
       </footer>
     </div>
-  )
 }
 
 function LoadingSkeleton() {
