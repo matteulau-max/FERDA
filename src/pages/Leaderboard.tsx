@@ -1,3 +1,4 @@
+import { MatchLeadPill } from '../components/MatchLeadPill'
 import { useState } from 'react'
 import { ResumeMatch } from '../components/ResumeMatch'
 import { calcMatchStatus, calcSessionTotals, totalPoints } from '../lib/matchPlay'
@@ -93,7 +94,7 @@ export function Leaderboard() {
     <div className="flex justify-between text-xs py-2 font-bold"><span>{teams.team1.name}</span><span>{teams.team2.name}</span></div>
     {round.rows.map(({match,status}) => {
       const margin = status.result?.text ?? (Math.abs(status.t1Up)+(round.rules.scoring === 'Match Play' ? ' UP' : ' ahead'))
-      const badge = <small className={status.isComplete ? 'rounded bg-[#103421] px-2 py-1 text-white' : 'rounded bg-[#e3efae] px-2 py-1'}>{margin}</small>
+      const badge = <MatchLeadPill side={status.t1Up > 0 ? 'team1' : 'team2'} final={status.isComplete} label={margin} />
       return <Link key={match.id} to={base+'/match/'+encodeURIComponent(match.id)} className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center border-t py-3">
         <div>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')} {status.t1Up>0 && badge}</div>
         <small className="text-xs text-center">{status.isComplete ? (status.t1Up ? 'Final' : 'Halved') : status.holesPlayed ? (status.t1Up ? 'Thru ' : 'Tied thru ')+status.holesPlayed : 'Upcoming'}</small>

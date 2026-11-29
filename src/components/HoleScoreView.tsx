@@ -1,3 +1,4 @@
+import { MatchLeadPill } from './MatchLeadPill'
 import { flushSync } from 'react-dom'
 import { RangefinderDialog } from './rangefinder/Rangefinder'
 import { useCallback, useRef, useState } from 'react'
@@ -91,9 +92,9 @@ export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, 
           const leader = state.isComplete ? state.result?.winner : state.t1Up > 0 ? 'team1' : state.t1Up < 0 ? 'team2' : null
           const margin = state.isComplete && state.result ? 'Won ' + state.result.text : lead ? lead + (rules.scoring === 'Match Play' ? ' UP' : ' ahead') : 'Tied'
           return <div className="club-match-line" key={m.id} data-current={m.id === match.id}>
-            <span title={m.team1Players.join(' / ')}>{firstNames(m.team1Players)}{leader === 'team1' && <b className="club-lead-pill" data-final={state.isComplete}>{margin}</b>}</span>
+            <span title={m.team1Players.join(' / ')}>{firstNames(m.team1Players)}{leader === 'team1' && <span className="block"><MatchLeadPill side={leader} final={state.isComplete} label={margin} /></span>}</span>
             <small>{state.isComplete ? 'Final' : state.holesPlayed ? 'Thru ' + state.holesPlayed : 'Upcoming'}{(!leader || leader === 'halved') && state.holesPlayed > 0 && <b>Tied</b>}</small>
-            <span title={m.team2Players.join(' / ')}>{firstNames(m.team2Players)}{leader === 'team2' && <b className="club-lead-pill" data-final={state.isComplete}>{margin}</b>}</span>
+            <span title={m.team2Players.join(' / ')}>{firstNames(m.team2Players)}{leader === 'team2' && <span className="block"><MatchLeadPill side={leader} final={state.isComplete} label={margin} /></span>}</span>
           </div>
         })}
       </section>}
