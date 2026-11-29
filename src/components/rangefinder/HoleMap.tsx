@@ -26,6 +26,8 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const cameraRef = useRef(camera)
   const fingers = useRef(new Map<number, {x:number,y:number}>())
   const gesture = useRef(false)
+  const draggingTarget = useRef(false)
+  const [greenRings, setGreenRings] = useState(true)
   const startPoint = useRef<{x:number,y:number} | null>(null)
   function moveCamera(next: {x:number,y:number,z:number}) {
     const z = Math.max(.8, Math.min(4,next.z))
@@ -100,8 +102,8 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const p=svgPoint(event.currentTarget,event.clientX,event.clientY)
     if (!p) return
-    if (!fingers.current.size) { gesture.current=false; startPoint.current={x:p.x,y:p.y} }
-    else gesture.current=true
+    if (!fingers.current.size) { gesture.current=false; startPoint.current={x:p.x,y:p.y}; const c=cameraRef.current; draggingTarget.current=!!target && Math.hypot(p.x-(selectedPoint[0]*c.z+c.x),p.y-(selectedPoint[1]*c.z+c.y))<25 }
+    else { gesture.current=true; draggingTarget.current=false }
     fingers.current.set(event.pointerId,{x:p.x,y:p.y})
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -121,7 +123,8 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     } else {
       const start=startPoint.current
       if (start && Math.hypot(p.x-start.x,p.y-start.y)>5) gesture.current=true
-      if (gesture.current) moveCamera({z:c.z,x:c.x+p.x-old.x,y:c.y+p.y-old.y})
+      if (draggingTarget.current && gesture.current) { const x=(p.x-c.x)/c.z,y=(p.y-c.y)/c.z; setTarget(projection.unproject([Math.max(0,Math.min(360,x)),Math.max(0,Math.min(460,y))])) }
+      else if (gesture.current) moveCamera({z:c.z,x:c.x+p.x-old.x,y:c.y+p.y-old.y})
     }
     fingers.current.set(event.pointerId,{x:p.x,y:p.y})
   }
@@ -135,7 +138,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
       }
     }
     fingers.current.delete(event.pointerId)
-    if (!fingers.current.size) startPoint.current=null
+    if (!fingers.current.size) { startPoint.current=null; draggingTarget.current=false }
   }
   function key(event: KeyboardEvent<SVGSVGElement>) {
     const offsets: Record<string, number[]> = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }
@@ -174,6 +177,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         const origin = userPoint ?? teePoint, radius = yards * .9144 * projection.scale
         return <g key={yards}><circle cx={origin[0]} cy={origin[1]} r={radius} strokeDasharray="3 5" /><text x={origin[0] + 7} y={origin[1] - radius + 11} fill="white" stroke="#243b2b" strokeWidth="2.5" paintOrder="stroke" fontSize="10">{yards} yd</text></g>
       })}<circle cx={(userPoint ?? teePoint)[0]} cy={(userPoint ?? teePoint)[1]} r={carry * .9144 * projection.scale} stroke="#e4ed8d" strokeWidth="2" /><text x={(userPoint ?? teePoint)[0] - 7} y={(userPoint ?? teePoint)[1] - carry * .9144 * projection.scale - 5} textAnchor="end" fill="#f5ffc4" stroke="#243b2b" strokeWidth="3" paintOrder="stroke" fontSize="11">Carry {carry}</text></g>}
+      {compact && greenRings && !greenView && [50,100,150,200].map(y=>{const r=y*.9144*projection.scale;return <g key={y} pointerEvents="none"><circle cx={greenPoint[0]} cy={greenPoint[1]} r={r} fill="none" stroke="white" strokeWidth={1/camera.z} strokeOpacity=".65" strokeDasharray={`${3/camera.z} ${4/camera.z}`}/><text x={greenPoint[0]+5/camera.z} y={greenPoint[1]+r-3/camera.z} fontSize={11/camera.z} fill="white" stroke="#14271e" strokeWidth={3/camera.z} paintOrder="stroke">{y} yd</text></g>})}
       <polyline points={route} stroke="white" strokeWidth={compact ? 1.8 : 1.2} strokeDasharray="3 6" fill="none" opacity=".85" />
       <path d={path(hole.outline)} fill="#b8d86c" fillOpacity=".12" stroke="#d7ed9a" strokeWidth="1.1" />
       {visibleTee && <><circle cx={teePoint[0]} cy={teePoint[1]} r="5" fill="#14231d" stroke="white" strokeWidth="2" /><text x={teePoint[0]} y={teePoint[1] + 19} textAnchor="middle" className="rf-map-label">{teePreview ? 'MAPPED TEE' : 'TEE'}</text></>}
@@ -184,7 +188,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
         <circle cx={userPoint[0]} cy={userPoint[1]} r="6" fill="#267aca" stroke="white" strokeWidth="2.5" />
         <text x={userPoint[0]} y={userPoint[1] + 21} textAnchor="middle" className="rf-map-label">YOU</text>
       </>}
-      {target && <><path d={`M${originPoint.join(",")} L${selectedPoint.join(",")} L${greenPoint.join(",")}`} fill="none" stroke="white" strokeWidth={2/camera.z} strokeDasharray={`${5/camera.z} ${3/camera.z}`} /><g stroke="white" strokeWidth="1.5"><circle cx={selectedPoint[0]} cy={selectedPoint[1]} r="11" fill="#0e241b" fillOpacity=".55" /><path d={`M${selectedPoint[0]-11},${selectedPoint[1]}h22 M${selectedPoint[0]},${selectedPoint[1]-11}v22`} /></g></>}
+      {target && <><path d={`M${originPoint.join(",")} L${selectedPoint.join(",")} L${greenPoint.join(",")}`} fill="none" stroke="white" strokeWidth={2/camera.z} strokeDasharray={`${5/camera.z} ${3/camera.z}`} /><g stroke="white" strokeWidth="1.5"><circle cx={selectedPoint[0]} cy={selectedPoint[1]} r={11/camera.z} fill="#0e241b" fillOpacity=".55" /><path d={`M${selectedPoint[0]-11/camera.z},${selectedPoint[1]}h${22/camera.z} M${selectedPoint[0]},${selectedPoint[1]-11/camera.z}v${22/camera.z}`} /></g></>}
       {target && [[originPoint,selectedPoint,yardage],[selectedPoint,greenPoint,Math.round(distanceYards(target,hole.center))]].map(([a,b,n],i)=>{ const p=a as number[],q=b as number[]; return <g key={i} transform={`translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) scale(${1/camera.z})`} pointerEvents="none"><rect x="-25" y="-12" width="50" height="24" rx="12" fill="#14271e" stroke="white"/><text y="5" textAnchor="middle" fill="white" fontSize="13" fontWeight="700">{n as number}</text></g>})}
       </g>
       <g transform="translate(332 27)" stroke="white" fill="white"><line x2={projection.north[0] * 13} y2={projection.north[1] * 13} strokeWidth="2" /><circle r="2" /><text x={projection.north[0] * 22} y={projection.north[1] * 22 + 3} textAnchor="middle" stroke="none" fontSize="10">N</text></g>
@@ -195,6 +199,8 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   function overlay(large = false) {
     return <>
       <div className="rf-pan-tools" aria-label="Map zoom controls"><button aria-label="Zoom in" onClick={()=>zoomAt(1.25)}>+</button><button aria-label="Zoom out" onClick={()=>zoomAt(.8)}>−</button><button aria-label="Reset map position" onClick={resetCamera}>⟳</button></div>
+      {compact && !large && <button type="button" className="rf-ring-toggle" aria-pressed={greenRings} onClick={()=>setGreenRings(v=>!v)}>Rings {greenRings ? "✓" : "○"}</button>}
+      {compact && !large && <div className="rf-compact-wind" aria-label="Forecast wind"><span style={{transform:`rotate(${mapWindRotation}deg)`}}>{wind ? "↑" : "—"}</span><b>{wind ? Math.round(wind.speed)+" mph" : "Wind —"}</b></div>}
       {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
         <span aria-hidden="true" style={{ transform: `rotate(${mapWindRotation}deg)` }}>{wind ? wind.speed < 0.5 ? '○' : '↑' : '—'}</span>
         <b>{wind ? `${Math.round(wind.speed)} mph` : 'Wind —'} · {weather.fresh && weather.data ? `${Math.round(weather.data.temperature)}°F` : '—°F'}</b>
