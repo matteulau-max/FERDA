@@ -200,3 +200,9 @@
 /* Keep the distance HUD clear of the two attribution rows on mobile. */
 .ferda-map-canvas .rf-map-yardage-hud{bottom:36px;top:auto;left:8px;z-index:3;max-width:calc(100% - 16px)}
 .ferda-map-canvas .rf-map-target-hud{bottom:36px;top:auto}
+
+/* Angled map mode: only the map plane tilts; controls remain screen-aligned. */
+.rf-map-stage:has(.rf-perspective-map){position:relative;overflow:hidden}
+.rf-map-stage>.rf-perspective-map{position:absolute;inset:0;margin:0;display:block;touch-action:none}
+.rf-pitch-toggle{position:absolute;z-index:4;left:8px;top:172px;min-width:42px;min-height:36px;padding:5px 9px;border-radius:10px;border:1px solid #ffffff30;background:#10251ddd;color:white;font:700 12px system-ui,sans-serif;backdrop-filter:blur(10px)}
+.rf-map-dialog .rf-pitch-toggle{top:120px;left:8px}
