@@ -60,3 +60,15 @@
 .club-match-line b { font-weight:700; }
 .club-match-line[data-current=true] { box-shadow:inset 3px 0 #b5d828; }
 .club-map[data-matches=true] .ferda-map-canvas .rf-map-yardage-hud { bottom:calc(68px + min(40%,230px)); }
+
+.club-match-line .club-lead-pill {
+  display: table;
+  margin-top: 3px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: #e3efae;
+  color: #163822;
+  font-weight: 700;
+}
+.club-match-line > span:last-child .club-lead-pill { margin-left: auto; }
+.club-match-line .club-lead-pill[data-final=true] { background: #103421; color: #faf6ee; }
