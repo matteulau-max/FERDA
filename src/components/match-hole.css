@@ -1,14 +1,16 @@
 .club-header,.club-hole{font-family:Georgia,'Times New Roman',serif}
-.club-header{background:#103421;color:#faf6ed;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.club-header{background:#103421;color:#faf6ed;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .club-header button{text-align:left}
 .club-header strong,.club-header small,.club-dock strong,.club-dock small{display:block}
-.club-header strong{font-size:29px;line-height:1.1}
-.club-header small{font-size:15px}
+.club-header button:first-child{min-width:0;flex:1}
+.club-header strong{font-size:clamp(19px,5.3vw,23px);line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.club-card-icon{flex-shrink:0}
+.club-header small{font-size:14px}
 .club-card-icon,.club-layers{width:44px;height:44px;display:grid;place-items:center}
 .club-hole-host:not([hidden]),.club-hole{display:flex;flex:1;min-height:0;flex-direction:column}
 .club-hole{background:#faf6ee;color:#102218}
 .club-hole-nav,.club-dock,.club-sheet{background:#faf6ee}
-.club-hole-nav{display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:20px}
+.club-hole-nav{display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:17px}
 .club-hole-nav button{height:46px;width:44px;font-size:30px}
 .club-hole button:disabled{opacity:.33}
 .club-map{position:relative;min-height:80px;flex:1;background:#384d36}
@@ -21,18 +23,18 @@
 .club-map[data-layers=true] .rf-gps-status{top:60px;left:6px}
 .club-map[data-layers=true] .rf-map-heading{top:101px;left:6px;right:auto}
 .club-map .ferda-map-canvas .rf-map-yardage-hud{display:flex;flex-direction:column;align-items:flex-start;left:14px;bottom:30px;background:transparent!important;backdrop-filter:none;border:0;box-shadow:none;color:white;text-shadow:0 1px 7px #101c13}
-.club-map .rf-map-yardage-hud>strong{order:-1;font:bold clamp(32px,8vw,48px)/1 Georgia,serif;color:white}
+.club-map .rf-map-yardage-hud>strong{order:-1;font:bold clamp(30px,7.6vw,38px)/1 Georgia,serif;color:white}
 .club-map .rf-map-yardage-hud>strong em{font:inherit}
 .club-map .rf-map-yardage-hud>small{font:italic 15px Georgia,serif;color:white}
 .club-map .rf-map-stage:after{content:'';position:absolute;inset:55% 0 0;pointer-events:none;background:linear-gradient(transparent,#10201870)}
 .club-dock,.club-sheet{position:relative;border-radius:18px 18px 0 0;margin-top:-3px;padding:12px 17px max(13px,env(safe-area-inset-bottom));z-index:4}
 .club-dock{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.club-dock strong{font-size:19px;line-height:1.18}
-.club-dock small{font-size:14px}
-.club-action{background:#103d24;color:#fffaf2;border-radius:10px;padding:9px 15px;min-height:42px;white-space:nowrap;font-weight:bold}
+.club-dock strong{font-size:17px;line-height:1.18}
+.club-dock small{font-size:13px}
+.club-action{background:#103d24;color:#fffaf2;border-radius:10px;padding:9px 15px;min-height:42px;white-space:nowrap;font-size:15px;font-weight:600}
 .club-sheet{max-height:62%;overflow:auto;overscroll-behavior:contain}
 .club-grip{width:44px;height:4px;background:#b9b6ab;margin:0 auto 10px;border-radius:4px}
-.club-sheet h2{font:bold 27px/1.1 Georgia,serif}
+.club-sheet h2{font:bold 24px/1.1 Georgia,serif}
 .club-caption{font:italic 16px Georgia,serif}
 .club-teams{display:flex;margin-top:10px;border-bottom:1px solid #cecbbf}
 .club-teams b{flex:1;text-align:center;padding:6px 0;font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
