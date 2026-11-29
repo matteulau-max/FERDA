@@ -8,9 +8,12 @@ import { GolfGps } from './GolfGps'
 
 const signed = (n: number, digits = 1) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(digits)
 
-export function Rangefinder({ onClose, context }: { onClose: () => void; context?: string }) {
+type FinderProps = { onClose: () => void; context?: string; holeGps?: { yards: number | null; target: string }; startRef?: React.Ref<HTMLButtonElement> }
+
+export function Rangefinder({ onClose, context, holeGps, startRef }: FinderProps) {
   const rf = useRangefinder()
-  const [gps, setGps] = useState<{ yards: number | null; target: string }>({ yards: null, target: '' })
+  const [pageGps, setGps] = useState<{ yards: number | null; target: string }>({ yards: null, target: '' })
+  const gps = holeGps ?? pageGps
   const [settings, setSettings] = useState(false)
   const [zoom, setZoom] = useState(1)
   const onDistanceChange = useCallback((yards: number | null, target: string) => setGps(old => old.yards === yards && old.target === target ? old : { yards, target }), [])
@@ -26,13 +29,13 @@ export function Rangefinder({ onClose, context }: { onClose: () => void; context
       void rf.toggleMotion(); void rf.toggleCamera()
     }
   }
-  let hint = 'Enable GPS, then start the camera.'
+  let hint = holeGps ? 'Waiting for accurate GPS yardage to this green.' : 'Enable GPS, then start the camera.'
   if (gps.yards !== null) hint = gps.yards > 400 ? 'Move within 400 yd for a slope estimate.' : !rf.hasCamera || !rf.hasMotion ? 'Start the camera to measure slope.' : rf.status
 
   return <div className="rf rf-simple">
-    <header className="rf-header"><div><p className="rf-eyebrow">FERDA</p><h1>Rangefinder</h1>{context && <p className="rf-context">{context}</p>}</div><button className="rf-close" onClick={onClose} autoFocus aria-label="Close rangefinder">Close</button></header>
+    <header className="rf-header"><div><p className="rf-eyebrow">FERDA</p><h1>{holeGps ? 'Slope camera' : 'Rangefinder'}</h1>{context && <p className="rf-context">{context}</p>}</div><button className="rf-close" onClick={onClose} autoFocus aria-label="Close rangefinder">Close</button></header>
     <div className="rf-content">
-      <GolfGps onDistanceChange={onDistanceChange} />
+      {!holeGps && <GolfGps onDistanceChange={onDistanceChange} />}
       <section className="rf-viewer" aria-label="Slope camera">
         <video ref={rf.video} style={{ transform: `scale(${zoom})`, transformOrigin: '50% 50%' }} autoPlay muted playsInline aria-label="Live rear camera preview" />
         {!rf.cameraReady && <div className="rf-empty"><strong>Sight the green</strong><span>Start camera to measure slope</span></div>}
@@ -43,7 +46,8 @@ export function Rangefinder({ onClose, context }: { onClose: () => void; context
       <div className="rf-zoom" role="group" aria-label="Digital aiming zoom">
         <span>Digital zoom</span>{[1, 2, 4].map(value => <button key={value} aria-pressed={zoom === value} onClick={() => { setZoom(value); if (rf.captured) rf.capture() }}>{value}×</button>)}
       </div>
-      <button className="rf-primary rf-start" disabled={rf.cameraBusy || rf.motionBusy} onClick={toggleView}>{rf.cameraBusy || rf.motionBusy ? 'Requesting access…' : rf.hasCamera || rf.hasMotion ? 'Pause camera' : 'Start camera & slope'}</button>
+      {holeGps && <p role="status">{rf.notice}</p>}
+      <button ref={startRef} className="rf-primary rf-start" disabled={rf.cameraBusy || rf.motionBusy} onClick={toggleView}>{rf.cameraBusy || rf.motionBusy ? 'Requesting access…' : rf.hasCamera || rf.hasMotion ? 'Pause camera' : 'Start camera & slope'}</button>
       <section className="rf-result" aria-label="Slope-adjusted distance">
         <div className="rf-result-top"><span>SLOPE-ADJUSTED MIDDLE</span><span>{rf.captured ? 'Held reading' : 'Live estimate'}</span></div>
         <div className="rf-number">{adjusted === null ? '—' : Math.round(adjusted)}<span>yd</span></div>
@@ -70,7 +74,7 @@ export function Rangefinder({ onClose, context }: { onClose: () => void; context
 }
 
 /** The scorecard stays mounted behind the native modal, preserving optimistic scores. */
-export function RangefinderDialog({ onClose, context }: { onClose: () => void; context?: string }) {
+export function RangefinderDialog({ onClose, ...props }: FinderProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -78,7 +82,7 @@ export function RangefinderDialog({ onClose, context }: { onClose: () => void; c
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = previousOverflow }
   }, [])
-  return <dialog ref={dialog} className="rf-dialog" aria-label="Rangefinder" onCancel={onClose}><Rangefinder onClose={onClose} context={context} /></dialog>
+  return <dialog ref={dialog} className="rf-dialog" aria-label="Rangefinder" onCancel={onClose}><Rangefinder onClose={onClose} {...props} /></dialog>
 }
 
 export function RangefinderPage() {

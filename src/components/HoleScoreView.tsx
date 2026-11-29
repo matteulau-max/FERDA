@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { flushSync } from 'react-dom'
+import { RangefinderDialog } from './rangefinder/Rangefinder'
+import { useCallback, useRef, useState } from 'react'
 import type { Match, Player, SessionCourse, SessionRules } from '../lib/types'
 import { computeMatchStrokes, holeWinnerHighlights } from '../lib/matchPlay'
 import { GolfGps } from './rangefinder/GolfGps'
 
 import './match-hole.css'
 
-const ignoreDistance = () => {}
 
 type Props = {
   statusLine: string
@@ -16,14 +17,22 @@ type Props = {
   holeNumber: number
   onHoleChange: (delta: number) => void
   onScoreChange: (hole: number, side: 'team1' | 'team2', player: string, gross: number | '') => void
-  onOpenRangefinder?: () => void
   team1Name: string
   team2Name: string
 }
 
-export function HoleScoreView({ statusLine, match, players, rules, course, holeNumber, onHoleChange, onScoreChange, onOpenRangefinder, team1Name, team2Name }: Props) {
+export function HoleScoreView({ statusLine, match, players, rules, course, holeNumber, onHoleChange, onScoreChange, team1Name, team2Name }: Props) {
   const [scoresOpen, setScoresOpen] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
+  const [slopeOpen, setSlopeOpen] = useState(false)
+  const startCamera = useRef<HTMLButtonElement>(null)
+  const [gps, setGps] = useState<{ yards: number | null; target: string }>({ yards: null, target: '' })
+  const updateGps = useCallback((yards: number | null, target: string) => setGps({ yards, target }), [])
+  function openSlope() {
+    // Mount the video first and request motion in the original tap on iOS.
+    flushSync(() => setSlopeOpen(true))
+    startCamera.current?.click()
+  }
   const allocatedStrokes = computeMatchStrokes(match, rules, players, course)
   const hole = course.holes.find(h => h.number === holeNumber)
   if (!hole) return <p className="p-4 text-sm">This hole is not on the selected scorecard.</p>
@@ -44,9 +53,10 @@ export function HoleScoreView({ statusLine, match, players, rules, course, holeN
       <button disabled={index >= holes.length - 1} onClick={() => onHoleChange(1)} aria-label="Next hole">›</button>
     </nav>
     <div className="club-map" data-layers={layersOpen}>
-      <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={ignoreDistance} /></div>
+      <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={updateGps} requestSlopeGps={slopeOpen} /></div>
       <button className="club-layers" aria-label="Map options" aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m2 8 10-6 10 6-10 6Z M2 12l10 6 10-6 M2 16l10 6 10-6"/></svg></button>
-      {layersOpen && onOpenRangefinder && <button className="club-slope" onClick={onOpenRangefinder}>Slope ↗</button>}
+      <button className="club-slope" onClick={openSlope} aria-label="Open slope camera">Slope ↗</button>
+      {slopeOpen && <RangefinderDialog onClose={() => setSlopeOpen(false)} context={`${course.name} · Hole ${hole.number}`} holeGps={gps} startRef={startCamera} />}
     </div>
     {scoresOpen ? <section className="club-sheet" aria-label={`Hole ${hole.number} scores`}>
       <div className="club-grip" /><h2>Hole {hole.number} scores</h2>

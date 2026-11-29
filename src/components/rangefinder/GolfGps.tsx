@@ -13,10 +13,11 @@ type Props = {
   onDistanceChange: (yards: number | null, target: string) => void
   /** Embedded scorecard mode: never silently use an unrelated default course. */
   embeddedCourseName?: string
+  requestSlopeGps?: boolean
   selectedHole?: number
   onEmbeddedHoleChange?: (delta: number) => void
 }
-export function GolfGps({ onDistanceChange, embeddedCourseName, selectedHole, onEmbeddedHoleChange }: Props) {
+export function GolfGps({ requestSlopeGps, onDistanceChange, embeddedCourseName, selectedHole, onEmbeddedHoleChange }: Props) {
   const [courses, setCourses] = useState<Course[]>(bundledCourses)
   const [loadedMaps, setLoadedMaps] = useState<Record<string, CourseMap>>({})
   const matched = embeddedCourseName
@@ -79,6 +80,12 @@ export function GolfGps({ onDistanceChange, embeddedCourseName, selectedHole, on
   useEffect(() => {
     onDistanceChange(distanceMode === 'gps' && onCourse ? distances!.center : null, `${courseId}:${holeNumber}`)
   }, [distanceMode, onCourse, distances?.center, courseId, holeNumber, onDistanceChange])
+  useEffect(() => {
+    if (requestSlopeGps && matched) {
+      setDistanceMode('gps')
+      if (!enabled) start()
+    }
+  }, [requestSlopeGps])
   const status = !enabled ? message : !fix ? message : !fresh ? 'GPS reading stale · waiting for update' : fix.accuracy > 30 ? 'Weak GPS signal · waiting for accuracy' : !onCourse ? 'Check course and hole · target is far away' : `GPS ±${Math.ceil(fix.accuracy / 0.9144)} yd`
   if (embeddedCourseName && !matched) {
     return <section className="rounded-xl border bg-white p-4 text-sm text-gray-600" aria-label="Hole GPS unavailable">

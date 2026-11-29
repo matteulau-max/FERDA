@@ -9,7 +9,6 @@ import { HoleScoreView } from '../components/HoleScoreView'
 import { HandicapInfo } from '../components/HandicapInfo'
 import { MatchWormChart } from '../components/MatchWormChart'
 import { OverflowMenu } from '../components/OverflowMenu'
-import { RangefinderDialog } from '../components/rangefinder/Rangefinder'
 import { calcMatchStatus, totalPoints, calcSessionTotals } from '../lib/matchPlay'
 import { tournamentHighlights } from '../lib/teamPulseHighlights'
 import { courseForSession, sessionRules } from '../lib/holes'
@@ -28,7 +27,6 @@ function MatchScorecard() {
   const { slug, base } = useTournamentRoute()
   const { data, loading, refetch } = useTournament(API_URL, slug)
   const { save } = useScoreSave(API_URL, slug)
-  const [showRangefinder, setShowRangefinder] = useState(false)
   const [showTeamPulse, setShowTeamPulse] = useState(false)
   const [scoreView, setScoreView] = useState<'hole' | 'table'>('hole')
   const [selectedHole, setSelectedHole] = useState<number | null>(() => Number(new URLSearchParams(window.location.search).get('hole')) || null)
@@ -175,7 +173,6 @@ function MatchScorecard() {
         <button type="button" role="tab" aria-selected={scoreView === 'table'} onClick={() => setScoreView('table')} className={`min-h-9 flex-1 rounded-lg px-2 text-xs font-bold ${scoreView === 'table' ? 'bg-[#006747] text-white' : 'bg-white text-[#006747] border border-[#c5dacc]'}`}>Full scorecard</button>
       </div>
       </div>
-      {showRangefinder && <RangefinderDialog onClose={() => setShowRangefinder(false)} context={course?.name} />}
 
       {saveStatus !== 'idle' && (
         <div
@@ -203,7 +200,6 @@ function MatchScorecard() {
         holeNumber={activeHole}
         onHoleChange={moveHole}
         onScoreChange={handleScoreChange}
-        onOpenRangefinder={() => setShowRangefinder(true)}
         team1Name={data.teams.team1.name}
         team2Name={data.teams.team2.name}
       /></div>}
