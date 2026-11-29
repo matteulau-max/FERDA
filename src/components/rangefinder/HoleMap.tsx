@@ -22,6 +22,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   const [manual, setManual] = useState<ManualWind>({ enabled: false, speed: '10', direction: '0' })
   const manualValid = manual.speed.trim() !== '' && manual.direction.trim() !== '' && Number.isFinite(Number(manual.speed)) && Number(manual.speed) >= 0 && Number(manual.speed) <= 100 && Number.isFinite(Number(manual.direction)) && Number(manual.direction) >= 0 && Number(manual.direction) <= 360
   const wind = manual.enabled ? manualValid ? { speed: Number(manual.speed), direction: Number(manual.direction) } : null : weather.fresh ? weather.data : null
+  const [pitch, setPitch] = useState(compact ? 35 : 0)
   const [camera, setCamera] = useState({x:0,y:0,z:1})
   const cameraRef = useRef(camera)
   const fingers = useRef(new Map<number, {x:number,y:number}>())
@@ -119,10 +120,20 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }, [expanded])
   useEffect(() => { setTarget(null); setGreenView(false); resetCamera() }, [hole.number])
   function svgPoint(svg: SVGSVGElement, x:number,y:number) {
-    const matrix=svg.getScreenCTM()
-    if (!matrix) return null
-    const p=svg.createSVGPoint(); p.x=x; p.y=y
-    return p.matrixTransform(matrix.inverse())
+    // Invert the same planar perspective used by the map, rather than
+    // treating a tilted CSS surface as an ordinary affine SVG transform.
+    const frame=svg.parentElement?.getBoundingClientRect()
+    if (!frame || !frame.width || !frame.height) return null
+    const scale=Math.min(frame.width/360,frame.height/460)
+    const w=360*scale,h=460*scale
+    const sx=x-frame.left-frame.width/2,sy=y-frame.top-frame.height/2
+    const angle=pitch*Math.PI/180, sin=Math.sin(angle),cos=Math.cos(angle)
+    const distance=1000
+    const denom=cos+sy*sin/distance
+    if (Math.abs(denom)<.01) return null
+    const v=sy/denom
+    const u=sx*(1-v*sin/distance)
+    return {x:180+u/(w/360),y:230+v/(h/460)}
   }
   function down(event: PointerEvent<SVGSVGElement>) {
     if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -180,7 +191,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
     const route = line.map(p => project(p).join(',')).join(' ')
     const visibleTee = teePoint[1] > 0 && teePoint[1] < 460
 
-    return <svg className="rf-hole-svg" viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
+    return <svg className="rf-hole-svg rf-perspective-map" style={{transform:`perspective(1000px) rotateX(${pitch}deg)`,transformOrigin:"50% 50%",width:"100%",height:"100%",maxWidth:"none",maxHeight:"none"}} viewBox="0 0 360 460" role="img" aria-label={`${courseName}, hole ${hole.number}. Tap a target or use arrow keys to measure distance.`} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={key}>
       <title>{courseName} · Hole {hole.number}</title>
       <defs>
         <pattern id={`${id}-grass`} width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#476d40" /><path d="M1 2l1-1 M4 5l1-1" stroke="#72945b" strokeWidth=".4" opacity=".45" /></pattern>
@@ -225,6 +236,7 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }
   function overlay(large = false) {
     return <>
+      <button type="button" className="rf-pitch-toggle" aria-label="Switch map perspective" aria-pressed={pitch>0} onClick={()=>setPitch(p=>p>0?0:35)}>{pitch>0?"2D":"3D"}</button>
       {compact && !large && <button type="button" className="rf-ring-toggle" aria-pressed={greenRings} onClick={()=>setGreenRings(v=>!v)}>Rings {greenRings ? "✓" : "○"}</button>}
       {compact && !large && <div className="rf-compact-wind" aria-label="Forecast wind"><span style={{transform:`rotate(${mapWindRotation}deg)`}}>{wind ? "↑" : "—"}</span><b>{wind ? Math.round(wind.speed)+" mph" : "Wind —"}</b></div>}
       {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
