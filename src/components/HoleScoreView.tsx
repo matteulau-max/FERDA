@@ -47,7 +47,7 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
 
     <aside className="ferda-score-rail"><button type="button" className="ferda-score-toggle" aria-expanded={scoresOpen} onClick={() => setScoresOpen(v => !v)}>{scoresOpen ? "Scores ›" : "‹ Scores"}</button>{scoresOpen && <><section className="ferda-score-list" aria-label={`Scores for hole ${hole.number}`}>
       <h2 className="sr-only">Enter scores</h2>
-      {sides.map(side => <div key={side.key} className="overflow-hidden rounded-xl border border-[#e8e5d8] bg-white shadow-sm">
+      {sides.map(side => <div key={side.key} className="overflow-hidden rounded-xl border border-[#e8e5d8] bg-white shadow-sm" style={winner?.side === side.key ? {border:"2px solid #c9e77d",boxShadow:"inset 0 0 0 1px #c9e77d33"} : undefined}>
         <p className="bg-[#e8f5ef] px-2 py-1 truncate text-[10px] font-bold uppercase tracking-wide text-[#006747]">{side.name}</p>
         {side.players.map(player => {
           const value = match.scores[hole.number]?.[side.key]?.[player]
@@ -63,12 +63,12 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
                   {Array.from({ length: strokes }, (_, i) => <span aria-hidden="true" key={i} className="text-[10px] leading-none">●</span>)}
                 </span>}
               </span>
-              <span className="shrink-0 text-[10px] font-normal text-gray-500">{net === null ? '' : `Net ${net}`}</span>
+              <span className="shrink-0 text-[10px] font-normal text-gray-500" style={winner ? winner.side === side.key && winner.players.includes(player) ? {color:"#e5ffad",fontWeight:800} : {opacity:.68} : undefined}>{net === null ? '' : `Net ${net}`}</span>
             </span>
             <div className="flex items-center justify-center gap-1">
               {!value ? <button type="button" onClick={() => onScoreChange(hole.number, side.key, player, hole.par)} className="min-h-10 w-full rounded-lg bg-[#006747] px-2 text-sm font-bold text-white" aria-label={`Enter par ${hole.par} for ${player}`}>+ {hole.par}</button> : <>
               <button type="button" aria-label={`Decrease ${player} score`} disabled={!value || value <= 1} onClick={() => onScoreChange(hole.number, side.key, player, value - 1)} className="h-10 w-10 rounded-lg border border-[#b8d1c2] bg-white text-xl font-bold text-[#006747] disabled:opacity-30">−</button>
-              <span aria-live="polite" className="w-7 text-center text-xl font-bold tabular-nums text-[#19271f]">{value || '–'}</span>
+              <span aria-live="polite" className="w-7 text-center text-xl font-bold tabular-nums text-[#19271f]" style={winner ? winner.side === side.key && winner.players.includes(player) ? {color:"#e5ffad",fontWeight:900} : {color:"#a5b5a9",fontWeight:500,opacity:.78} : undefined}>{value || '–'}</span>
               <button type="button" aria-label={`Increase ${player} score`} disabled={!!value && value >= 15} onClick={() => onScoreChange(hole.number, side.key, player, value ? value + 1 : hole.par)} className="h-11 w-11 rounded-lg bg-[#006747] text-xl font-bold text-white">+</button>
               </>}
             </div>
@@ -77,7 +77,7 @@ export function HoleScoreView({ match, players, rules, course, holeNumber, onHol
       </div>)}
       
     </section>
-    <div role="status" className={`ferda-hole-result ${winner ? "is-won" : scored ? "is-tied" : ""}`}>{holeResult}</div>
+    <div role="status" className="sr-only">{holeResult}</div>
 
     {onOpenRangefinder && <button type="button" onClick={onOpenRangefinder} className="ferda-slope-button">Slope ↗</button>}</>}</aside>
 
