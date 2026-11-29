@@ -176,3 +176,23 @@
 .rf-map-dialog .rf-wind-arrow span{font-size:21px}
 .rf-map-dialog .rf-wind-arrow small{display:none}
 .rf-map-dialog .rf-map-target-hud{bottom:65px}
+
+/* Floating glass controls, with the map extending behind the scoring rail. */
+.ferda-immersive-hole.scores-open .ferda-map-canvas{right:0}
+.ferda-score-rail{right:6px;top:54px;bottom:auto;max-height:calc(100% - 78px);border-radius:12px;border:1px solid #ffffff25;background:#10251ddd;backdrop-filter:blur(12px);box-shadow:0 4px 20px #0005}
+.ferda-score-list>div{background:#ffffff0d}
+.ferda-score-list>div>p{background:#ffffff12}
+.ferda-hole-nav,.ferda-map-canvas .rf-gps-status,.ferda-map-canvas .rf-map-heading,.rf-map-yardage-hud,.rf-map-target-hud,.rf-pan-tools{background:#10251ddd!important;backdrop-filter:blur(10px);border:1px solid #ffffff24;box-shadow:0 3px 12px #0003}
+.ferda-map-canvas .rf-map-stage{margin-top:0;margin-bottom:0}
+.ferda-immersive-hole.scores-open .rf-map-heading{right:calc(var(--score-rail-width) + 12px)}
+.ferda-immersive-hole.scores-open .rf-pan-tools{right:calc(var(--score-rail-width) + 12px)}
+.ferda-immersive-hole.scores-open .rf-map-target-hud{right:calc(var(--score-rail-width) + 12px)}
+.rf-compact-wind,.rf-ring-toggle{position:absolute;z-index:3;left:8px;background:#10251ddd;color:white;border:1px solid #ffffff24;border-radius:10px;backdrop-filter:blur(10px);font:600 11px system-ui,sans-serif;padding:6px 8px}
+.rf-compact-wind{top:96px;display:flex;gap:5px;align-items:center}
+.rf-compact-wind span{display:block;font-size:20px;line-height:1}
+.rf-ring-toggle{top:133px;min-height:34px}
+.ferda-hole-result{padding:6px 3px;border-radius:6px;text-align:center;font:600 10px/1.3 system-ui,sans-serif;background:#ffffff12;color:#dce8df}
+.ferda-hole-result.is-won{background:#006747;color:white}
+.ferda-hole-result.is-tied{background:#53665c;color:white}
+.ferda-score-list .ferda-handicap-dots{color:#c9e77d}
+.ferda-score-list .ferda-winning-score{background:#72bd7833}
