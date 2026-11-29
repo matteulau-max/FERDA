@@ -194,7 +194,6 @@ export function HoleMap({ compact = false, mapOverride, lastHole, courseId, cour
   }
   function overlay(large = false) {
     return <>
-      <div className="rf-pan-tools" aria-label="Map view controls"><button title="Reset map view" aria-label="Reset map position" onClick={resetCamera}>⟳</button></div>
       {compact && !large && <button type="button" className="rf-ring-toggle" aria-pressed={greenRings} onClick={()=>setGreenRings(v=>!v)}>Rings {greenRings ? "✓" : "○"}</button>}
       {compact && !large && <div className="rf-compact-wind" aria-label="Forecast wind"><span style={{transform:`rotate(${mapWindRotation}deg)`}}>{wind ? "↑" : "—"}</span><b>{wind ? Math.round(wind.speed)+" mph" : "Wind —"}</b></div>}
       {(!compact || large) && <button type="button" className="rf-wind-arrow" aria-label="Weather and wind settings" aria-expanded={weatherOpen} aria-controls={`${uniqueId}-weather-${large ? 'large' : 'small'}`} onClick={() => setWeatherOpen(open => !open)}>
