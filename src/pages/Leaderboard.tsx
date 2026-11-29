@@ -57,6 +57,7 @@ export function Leaderboard() {
   }
 
   const { teams, players, courses, sessions } = data
+  const cumulative = {team1: 0, team2: 0}
   const rounds = [...sessions].sort((a,b) => a.sortOrder-b.sortOrder).map(session => {
     const rules = sessionRules(session)
     const course = courseForSession(courses,session)
@@ -64,7 +65,9 @@ export function Leaderboard() {
     const finished = rows.length > 0 && rows.every(row => row.status.isComplete)
     const started = rows.some(row => row.status.holesPlayed > 0)
     const points = totalPoints([session], players, courses)
-    return { session, rules, rows, finished, started, points }
+    cumulative.team1 += points.team1
+    cumulative.team2 += points.team2
+    return { session, rules, rows, finished, started, points, cup: {...cumulative} }
   })
   const current = rounds.find(r => !r.finished)
   const round = rounds.find(r => r.session.name === selected) ?? current ?? rounds[rounds.length - 1]
@@ -84,26 +87,30 @@ export function Leaderboard() {
   const fmt = (n:number) => n % 1 === .5 ? (Math.floor(n) || '')+'½' : String(n)
   const available = rounds.reduce((sum,r) => sum+r.rows.length,0)
   return <div className="min-h-screen bg-[#faf6ee] text-[#103421]">
-    <header className="bg-[#103421] text-[#faf6ee] px-4 py-3">
-      <div className="flex items-center justify-between"><h1 className="truncate text-xl font-bold">{data.name || 'Ferda Invitational'}</h1><OverflowMenu /></div>
-      {available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play') && <small>{fmt((available+1)/2)} points to win</small>}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center text-center gap-x-3 pt-2">
-        <b>{teams.team1.name}</b><span/><b>{teams.team2.name}</b>
-        <strong className="text-3xl">{fmt(won.team1)}</strong><small>Points won</small><strong className="text-3xl">{fmt(won.team2)}</strong>
-        <span>{fmt(projected.team1)}</span><small>Projected</small><span>{fmt(projected.team2)}</span>
+    <header className="px-4 pt-4 pb-3 border-b border-[#dad9cc]">
+      <div className="relative text-center px-8"><h1 className="truncate text-2xl font-bold">{data.name || 'Ferda Invitational'}</h1>
+        <div className="absolute right-0 top-0 rounded bg-[#103421]"><OverflowMenu /></div>
+        {available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play') && <small className="italic">First to {fmt((available+1)/2)}</small>}
+      </div>
+      <div className="grid grid-cols-2 gap-4 pt-3">
+        {(['team1','team2'] as const).map(side => <div key={side} className="min-w-0">
+          <strong className="flex items-center gap-2"><i aria-hidden="true" className="h-2 w-2 rounded-full shrink-0" style={{background:side === 'team1' ? '#006747' : '#c41e3a'}}/>{teams[side].name}</strong>
+          <div className="flex items-baseline gap-2"><b className="text-4xl tabular-nums"><span className="sr-only">Points won </span>{fmt(won[side])}</b><small className="text-[#666b62]">{fmt(projected[side])} proj.</small></div>
+        </div>)}
       </div>
     </header><TabNav />
     <div className="px-3 py-3 flex flex-col gap-3"><ResumeMatch data={data} />
     {round && <section>
-      <nav aria-label="Round timeline" className="flex overflow-x-auto gap-1 pb-2">
+      <nav aria-label="Cumulative Cup score by round" className="flex overflow-x-auto gap-1 pb-2">
         {rounds.map((item, i) => <button key={item.session.name} aria-pressed={item === round} aria-current={item === current ? 'step' : undefined}
-          onClick={() => setSelected(item.session.name)} className={`flex-1 min-w-[70px] rounded-lg px-2 py-2 text-center border ${item === round ? 'bg-[#103421] text-white border-[#103421]' : 'border-[#d4d9ca]'}`}>
-          <small className="block">Round {i + 1}</small>
-          <strong className="block tabular-nums">{item.started ? fmt(item.points.team1)+' – '+fmt(item.points.team2) : '—'}</strong>
+          onClick={() => setSelected(item.session.name)} className={`flex-1 min-w-[70px] rounded-lg px-2 py-2 text-center ${item === round ? 'bg-[#e2ecd6] text-[#103421]' : 'bg-transparent'}`}>
+          <small className="block">R{i + 1}</small>
+          <strong className="block tabular-nums">{item.started ? fmt(item.cup.team1)+' – '+fmt(item.cup.team2) : '—'}</strong>
           <small className="block text-[10px]">{item.finished ? '✓ Final' : item.started ? 'Live' : item === current ? 'Up next' : 'Upcoming'}</small>
         </button>)}
       </nav>
       <div className="flex items-center justify-between border-b py-2"><strong>{round.session.name}</strong><small>{round.session.format}</small></div>
+    <p className="text-sm text-[#60685e]">{round.started ? (round.points.team1 === round.points.team2 ? 'Round tied' : (round.points.team1 > round.points.team2 ? teams.team1.name : teams.team2.name) + (round.finished ? ' won' : ' leads')) + ' ' + fmt(Math.max(round.points.team1,round.points.team2)) + '–' + fmt(Math.min(round.points.team1,round.points.team2)) : 'Upcoming'}{round.started && !round.finished && ' · ' + round.rows.filter(row => row.status.holesPlayed && !row.status.isComplete).length + ' live'}</p>
     <div className="flex justify-between text-xs py-2 font-bold"><span>{teams.team1.name}</span><span>{teams.team2.name}</span></div>
     {round.rows.map(({match,status}) => {
       const margin = status.result?.text ?? (Math.abs(status.t1Up)+(round.rules.scoring === 'Match Play' ? ' UP' : ' ahead'))
@@ -112,7 +119,7 @@ export function Leaderboard() {
         <div>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')} {status.t1Up>0 && badge}</div>
         <small className="text-xs text-center">{status.isComplete ? (status.t1Up ? 'Final' : 'Halved') : status.holesPlayed ? (status.t1Up ? 'Thru ' : 'Tied thru ')+status.holesPlayed : 'Upcoming'}</small>
         <div className="text-right">{status.t1Up<0 && badge} {match.team2Players.map(n=>n.split(' ')[0]).join(' / ')}</div>
-        {round.rules.scoring === 'Match Play' && status.holesPlayed > 0 && !status.isComplete && <small className="col-span-3 text-xs text-[#496454]">{matchOutlook(status.t1Up,status.holesRemaining,teams.team1.name,teams.team2.name)}</small>}
+        {round.rules.scoring === 'Match Play' && status.holesPlayed > 0 && !status.isComplete && Math.abs(status.t1Up) === status.holesRemaining && <small className="col-span-3 text-xs text-[#496454]">{status.t1Up > 0 ? teams.team2.name : teams.team1.name} must win {status.holesRemaining === 1 ? 'the last hole' : 'all '+status.holesRemaining+' remaining holes'} to tie.</small>}
       </Link>
     })}</section>}
     <details><summary className="py-2">Player standings</summary>
@@ -123,16 +130,6 @@ export function Leaderboard() {
         Live tournament leaderboard
       </footer>
     </div>
-}
-
-function matchOutlook(up: number, remaining: number, first: string, second: string) {
-  if (up === 0) return remaining === 1 ? 'Win the last hole to win the match. A half ties it.' : `${remaining} to play · Either side wins by taking more holes than it loses.`
-  const leader = up > 0 ? first : second
-  const trailer = up > 0 ? second : first
-  const lead = Math.abs(up)
-  if (lead === remaining) return `${leader} wins with any win or half. ${trailer} must win every remaining hole to tie.`
-  if (lead === remaining - 1) return `${remaining} to play · ${trailer} must win every hole to win, or win ${lead} and halve one to tie. Otherwise ${leader} wins.`
-  return `${remaining} to play · ${trailer} needs at least ${lead + 1} more wins than losses to win, or ${lead} more to tie. Otherwise ${leader} wins.`
 }
 
 function LoadingSkeleton() {
