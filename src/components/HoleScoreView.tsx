@@ -48,14 +48,14 @@ export function HoleScoreView({ statusLine, match, players, rules, course, holeN
 
   return <div className="club-hole">
     <nav className="club-hole-nav" aria-label="Hole selection">
-      <button disabled={index <= 0} onClick={() => onHoleChange(-1)} aria-label="Previous hole">‹</button>
+      <button disabled={index <= 0} onClick={() => { setSlopeOpen(false); onHoleChange(-1) }} aria-label="Previous hole">‹</button>
       <strong>Hole {hole.number}　 Par {hole.par}</strong>
-      <button disabled={index >= holes.length - 1} onClick={() => onHoleChange(1)} aria-label="Next hole">›</button>
+      <button disabled={index >= holes.length - 1} onClick={() => { setSlopeOpen(false); onHoleChange(1) }} aria-label="Next hole">›</button>
     </nav>
     <div className="club-map" data-layers={layersOpen}>
       <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={updateGps} requestSlopeGps={slopeOpen} /></div>
       <button className="club-layers" aria-label="Map options" aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m2 8 10-6 10 6-10 6Z M2 12l10 6 10-6 M2 16l10 6 10-6"/></svg></button>
-      <button className="club-slope" onClick={openSlope} aria-label="Open slope camera">Slope ↗</button>
+      <button className="club-slope" aria-expanded={slopeOpen} onClick={slopeOpen ? () => setSlopeOpen(false) : openSlope} aria-label={slopeOpen ? 'Close slope camera' : 'Open slope camera'}>Slope ↗</button>
       {slopeOpen && <RangefinderDialog onClose={() => setSlopeOpen(false)} context={`${course.name} · Hole ${hole.number}`} holeGps={gps} startRef={startCamera} />}
     </div>
     {scoresOpen ? <section className="club-sheet" aria-label={`Hole ${hole.number} scores`}>
