@@ -193,6 +193,8 @@ function MatchScorecard() {
 
       {course && activeHole !== undefined && <div className="club-hole-host" hidden={scoreView !== 'hole'}><HoleScoreView
         statusLine={status.isComplete && status.result ? `Match final · ${status.result.winner === 'team1' ? data.teams.team1.name : status.result.winner === 'team2' ? data.teams.team2.name : ''} ${status.result.text}` : status.holesPlayed ? `${status.t1Up ? `${status.t1Up > 0 ? data.teams.team1.name : data.teams.team2.name} leads by ${Math.abs(status.t1Up)}` : 'All square'} thru ${status.holesPlayed}` : 'Match starting'}
+        eventPoints={totalPoints(data.sessions.map(s => s === session ? { ...s, matches: s.matches.map(m => m.id === match.id ? matchWithLocal : m) } : s), data.players, data.courses)}
+        sessionMatches={session.matches}
         match={matchWithLocal}
         players={data.players}
         rules={rules}

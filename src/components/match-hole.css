@@ -47,3 +47,16 @@
 .club-row [data-counting=true]{background:#e3ef9d;border-radius:7px}
 .club-row .club-par{grid-column:span 3;font-size:15px}
 .club-done{margin-top:14px;width:100%}
+
+.club-points { position:absolute; right:8px; bottom:22px; z-index:10; min-width:44px; min-height:44px; }
+.club-points>span { background:#103421; color:#faf6ee; border:1px solid #faf6eeaa; border-radius:20px; padding:5px 10px; font:14px/1.2 Georgia,serif; white-space:nowrap; }
+.club-map:has(.slope-map-panel) .club-points { bottom:auto; top:106px; }
+.club-match-pop { position:absolute; z-index:6; right:8px; bottom:66px; width:min(94%,360px); height:min(40%,230px); overflow:auto; overscroll-behavior:contain; background:#faf6ee; color:#103421; border-radius:12px; box-shadow:0 4px 15px #0005; }
+.club-match-pop header { background:#103421; color:#faf6ee; padding:9px 12px; }
+.club-match-pop small,.club-match-line b { display:block; font:12px system-ui,sans-serif; }
+.club-match-line { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; border-bottom:1px solid #ddd9cc; padding:7px 9px; font:13px system-ui,sans-serif; }
+.club-match-line span:last-child { text-align:right; }
+.club-match-line small { text-align:center; }
+.club-match-line b { font-weight:700; }
+.club-match-line[data-current=true] { box-shadow:inset 3px 0 #b5d828; }
+.club-map[data-matches=true] .ferda-map-canvas .rf-map-yardage-hud { bottom:calc(68px + min(40%,230px)); }

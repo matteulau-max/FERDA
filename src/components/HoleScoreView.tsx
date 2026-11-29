@@ -2,13 +2,15 @@ import { flushSync } from 'react-dom'
 import { RangefinderDialog } from './rangefinder/Rangefinder'
 import { useCallback, useRef, useState } from 'react'
 import type { Match, Player, SessionCourse, SessionRules } from '../lib/types'
-import { computeMatchStrokes, holeWinnerHighlights } from '../lib/matchPlay'
+import { calcMatchStatus, computeMatchStrokes, holeWinnerHighlights } from '../lib/matchPlay'
 import { GolfGps } from './rangefinder/GolfGps'
 
 import './match-hole.css'
 
 
 type Props = {
+  eventPoints: { team1: number; team2: number }
+  sessionMatches: Match[]
   statusLine: string
   match: Match
   players: Player[]
@@ -21,15 +23,17 @@ type Props = {
   team2Name: string
 }
 
-export function HoleScoreView({ statusLine, match, players, rules, course, holeNumber, onHoleChange, onScoreChange, team1Name, team2Name }: Props) {
+export function HoleScoreView({ eventPoints, sessionMatches, statusLine, match, players, rules, course, holeNumber, onHoleChange, onScoreChange, team1Name, team2Name }: Props) {
   const [scoresOpen, setScoresOpen] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
+  const [matchesOpen, setMatchesOpen] = useState(false)
   const [slopeOpen, setSlopeOpen] = useState(false)
   const startCamera = useRef<HTMLButtonElement>(null)
   const [gps, setGps] = useState<{ yards: number | null; target: string }>({ yards: null, target: '' })
   const updateGps = useCallback((yards: number | null, target: string) => setGps({ yards, target }), [])
   function openSlope() {
     // Mount the video first and request motion in the original tap on iOS.
+    setMatchesOpen(false)
     flushSync(() => setSlopeOpen(true))
     startCamera.current?.click()
   }
@@ -46,16 +50,37 @@ export function HoleScoreView({ statusLine, match, players, rules, course, holeN
   const holes = [...course.holes].sort((a, b) => a.number - b.number)
   const index = holes.findIndex(h => h.number === holeNumber)
 
+  const names = [team1Name, team2Name].map(name => name.trim().toUpperCase())
+  let prefix = 1
+  while (prefix < Math.max(...names.map(n => n.length)) && names[0].slice(0, prefix) === names[1].slice(0, prefix)) prefix++
+  const initials = names[0] === names[1] ? ['T1', 'T2'] : names.map(n => n.slice(0, prefix))
+  const points = [eventPoints.team1, eventPoints.team2].map(n => n % 1 === 0.5 ? (Math.floor(n) || '') + '½' : String(n))
   return <div className="club-hole">
     <nav className="club-hole-nav" aria-label="Hole selection">
       <button disabled={index <= 0} onClick={() => { setSlopeOpen(false); onHoleChange(-1) }} aria-label="Previous hole">‹</button>
       <strong>Hole {hole.number}　 Par {hole.par}</strong>
       <button disabled={index >= holes.length - 1} onClick={() => { setSlopeOpen(false); onHoleChange(1) }} aria-label="Next hole">›</button>
     </nav>
-    <div className="club-map" data-layers={layersOpen}>
+    <div className="club-map" data-layers={layersOpen} data-matches={matchesOpen}>
       <div className="ferda-map-canvas"><GolfGps key={course.name} embeddedCourseName={course.name} selectedHole={hole.number} onEmbeddedHoleChange={onHoleChange} onDistanceChange={updateGps} requestSlopeGps={slopeOpen} /></div>
       <button className="club-layers" aria-label="Map options" aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m2 8 10-6 10 6-10 6Z M2 12l10 6 10-6 M2 16l10 6 10-6"/></svg></button>
       <button className="club-slope" aria-expanded={slopeOpen} onClick={slopeOpen ? () => setSlopeOpen(false) : openSlope} aria-label={slopeOpen ? 'Close slope camera' : 'Open slope camera'}>Slope ↗</button>
+      <button className="club-points" aria-expanded={matchesOpen} aria-label={`Session matches. ${team1Name} ${points[0]}, ${team2Name} ${points[1]}`} onClick={() => { setSlopeOpen(false); setMatchesOpen(!matchesOpen) }}>
+        <span>{initials.map((name, i) => <span key={i} style={{fontWeight: (i === 0 ? eventPoints.team1 > eventPoints.team2 : eventPoints.team2 > eventPoints.team1) ? 750 : 450}}>{i > 0 && ' · '}{name} {points[i]}</span>)}</span>
+      </button>
+      {matchesOpen && <section className="club-match-pop" aria-label="Session matches">
+        <header><strong>Session matches</strong><small>{team1Name} {points[0]} – {points[1]} {team2Name} · Event points</small></header>
+        {[match, ...sessionMatches.filter(m => m.id !== match.id)].map(m => {
+          const state = calcMatchStatus(m, rules, players, course)
+          const lead = Math.abs(state.t1Up)
+          const margin = state.isComplete && state.result ? state.result.text : lead ? lead + (rules.scoring === 'Match Play' ? ' UP' : ' ahead') : 'Tied'
+          return <div className="club-match-line" key={m.id} data-current={m.id === match.id}>
+            <span>{m.team1Players.join(' / ')}{state.t1Up > 0 && <b>{margin}</b>}</span>
+            <small>{state.isComplete ? 'Final' : state.holesPlayed ? 'Thru ' + state.holesPlayed : 'Upcoming'}{state.t1Up === 0 && state.holesPlayed > 0 && <b>Tied</b>}</small>
+            <span>{m.team2Players.join(' / ')}{state.t1Up < 0 && <b>{margin}</b>}</span>
+          </div>
+        })}
+      </section>}
       {slopeOpen && <RangefinderDialog onClose={() => setSlopeOpen(false)} context={`${course.name} · Hole ${hole.number}`} holeGps={gps} startRef={startCamera} />}
     </div>
     {scoresOpen ? <section className="club-sheet" aria-label={`Hole ${hole.number} scores`}>
