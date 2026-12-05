@@ -177,7 +177,7 @@ function MatchScorecard() {
   const allocation = course && cardOpen ? computeMatchStrokes(matchWithLocal, rules, data.players, course) : null
   const nines = [holeNumbers.filter(n => n <= 9), holeNumbers.filter(n => n > 9)].filter(holes => holes.length)
   function totalRow(label: string, holes: number[]) {
-    return <tr className="gross-subtotal"><th scope="row">{label}</th>{sides.flatMap(side => side.golfers.map(name => {
+    return <tr className="gross-subtotal"><th scope="row">{label}</th><td>{holes.reduce((sum,n)=>sum+(course?.holes.find(h=>h.number===n)?.par ?? 0),0)}</td>{sides.flatMap(side => side.golfers.map(name => {
       let gross = 0
       let par = 0
       for (const hole of course?.holes ?? []) {
@@ -234,22 +234,22 @@ function MatchScorecard() {
         <header><div><small>{subtitle}</small><h1>Match scorecard</h1></div><button onClick={() => setScoreView('hole')}>Hole view ↓</button></header>
         <div className="match-card-scroll">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
-        {course ? <table className="match-card-grid"><caption>{course.name} · Gross scores<small>Circle: birdie or better · Box: bogey or worse · Double: 2+ strokes from par · Dots: handicap strokes</small></caption><thead><tr><th rowSpan={2}>Hole</th>{sides.map(side => <th key={side.key} scope="colgroup" colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Match</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
+        {course ? <table className="match-card-grid"><caption>{course.name} · Individual gross scores</caption><thead><tr><th rowSpan={2}>Hole</th><th rowSpan={2}>Par</th>{sides.map(side => <th key={side.key} scope="colgroup" data-team={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Lead</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
         {nines.map(holes => <tbody key={holes[0]}>{holes.map(n => {
           const lead = standings.get(n)
           const par = course.holes.find(h => h.number === n)?.par
-          return <tr key={n}><th><button aria-label={'Open hole '+n} onClick={() => {setSelectedHole(n); setScoreView('hole')}}>{n}</button></th>{sides.flatMap(side => side.golfers.map(name => {
+          return <tr key={n}><th><button aria-label={'Open hole '+n} onClick={() => {setSelectedHole(n); setScoreView('hole')}}>{n}</button></th><td className="card-par">{par ?? "–"}</td>{sides.flatMap(side => side.golfers.map(name => {
             const gross = localScores[n]?.[side.key]?.[name] || 0
             const diff = gross && par ? gross - par : 0
             const strokes = rules.format === 'Scramble'
               ? (side.key === 'team1' ? allocation?.t1TeamStrokesPerHole : allocation?.t2TeamStrokesPerHole)?.[n] ?? 0
               : (side.key === 'team1' ? allocation?.t1PlayerStrokes : allocation?.t2PlayerStrokes)?.[name]?.[n] ?? 0
-            return <td key={side.key+name}><span className="gross-mark" data-shape={diff < 0 ? 'circle' : diff > 0 ? 'box' : undefined} data-double={Math.abs(diff) >= 2} data-won={winners[n]?.side === side.key && winners[n]?.players.includes(name)} aria-label={`${name}, hole ${n}, par ${par}, ${gross || 'unscored'}, ${strokes} handicap strokes`}>
+            return <td key={side.key+name}><span className="gross-mark" data-team={side.key} data-shape={diff < 0 ? 'circle' : diff > 0 ? 'box' : undefined} data-double={Math.abs(diff) >= 2} data-won={winners[n]?.side === side.key && winners[n]?.players.includes(name)} aria-label={`${name}, hole ${n}, par ${par}, ${gross || 'unscored'}, ${strokes} handicap strokes`}>
               {gross || '–'}{strokes > 0 && <sup aria-hidden="true">{'•'.repeat(strokes)}</sup>}
             </span></td>
-          }))}<td>{lead === undefined ? '–' : lead === 0 ? 'AS' : (lead > 0 ? sides[0].name : sides[1].name)+' '+Math.abs(lead)+(rules.scoring === 'Match Play' ? ' UP' : ' ahead')}</td></tr>
+          }))}<td className="card-lead" aria-label={lead ? (lead>0?sides[0].name:sides[1].name)+' leads by '+Math.abs(lead) : undefined} data-team={lead === undefined || lead === 0 ? undefined : lead > 0 ? "team1" : "team2"}>{lead === undefined ? '–' : lead === 0 ? (rules.scoring === 'Match Play' ? 'AS' : 'Tied') : Math.abs(lead)+(rules.scoring === 'Match Play' ? ' UP' : ' ahead')}</td></tr>
         })}{totalRow(holes[0] <= 9 ? 'Front' : 'Back', holes)}</tbody>)}<tfoot>{totalRow('Total', holeNumbers)}</tfoot></table> : <p>Course scorecard unavailable.</p>}
-        <details><summary>Scoring details &amp; adjustments</summary>
+        <p className="card-legend">Highlighted: hole-winning score · Gross strokes</p><details><summary>Scoring details &amp; adjustments</summary><p className="card-legend">Circle: under par · Box: over par · Double: 2+ strokes from par · Dots: handicap strokes</p>
         <TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} />
       {cardOpen && course && (
         <div className="px-0 py-3 flex flex-col gap-4">
