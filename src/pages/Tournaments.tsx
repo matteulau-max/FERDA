@@ -49,7 +49,7 @@ export function Tournaments() {
   }, [])
 
   return (
-    <div className="min-h-screen" style={{ background: '#FDF8E8' }}>
+    <div className="ferda-hub min-h-screen" style={{ background: '#FDF8E8' }}>
       <header
         className="relative px-4 py-5 text-white"
         style={{ background: 'linear-gradient(135deg, #004d34 0%, #006747 60%, #004d34 100%)' }}
@@ -65,10 +65,10 @@ export function Tournaments() {
         </div>
       </header>
 
-      <div className="px-4 py-6 max-w-md w-full mx-auto flex flex-col gap-3">
+      <div className="ferda-hub-content px-4 py-6 max-w-md w-full mx-auto flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-serif text-xl font-bold text-[#19271f]">Tournaments</h2>
-          <Link to="/new" className="rounded-lg bg-[#006747] px-4 py-2.5 text-sm font-semibold text-white">+ New event</Link>
+          <Link to="/new" className="ferda-event-action rounded-lg bg-[#006747] px-4 py-2.5 text-sm font-semibold text-white">+ New event</Link>
         </div>
 
         {error && (
@@ -97,7 +97,7 @@ export function Tournaments() {
               : tournaments.filter(t => !t.historical).map(t =>
                 <TournamentCard key={t.summary.slug} tournament={t.summary} accessToken={session?.access_token || null} />)}
           </section>
-          <section id="past-tournaments" aria-labelledby="past-events-title" className="space-y-3 pt-4">
+          <section id="past-tournaments" aria-labelledby="past-events-title" className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <h3 id="past-events-title" className="font-serif text-lg font-bold text-[#19271f]">Past tournaments</h3>
               <span className="text-xs text-gray-500">{tournaments.filter(t => t.historical).length} events</span>
@@ -133,27 +133,27 @@ function TournamentCard({ tournament: t, accessToken }: { tournament: Tournament
       <Link to={`/t/${t.slug}`} className="block px-4 pt-4 pb-3 active:bg-gray-50">
         <h2 className="font-serif italic text-lg font-bold" style={{ color: '#19271f' }}>{t.name}</h2>
         <p className="font-body text-sm text-gray-600 mt-0.5">
-          {t.team1Name} <span className="text-gray-400">v</span> {t.team2Name}
+          {t.team1Name} <span className="text-gray-600">v</span> {t.team2Name}
         </p>
-        <p className="font-body text-xs text-gray-400 mt-1">
+        <p className="font-body text-xs text-gray-600 mt-1">
           {count(t.playerCount, 'player')} · {count(t.sessionCount, 'session')} · {count(t.matchCount, 'match', 'matches')}
         </p>
       </Link>
       <div className="flex" style={{ borderTop: '1px solid #f0ece0' }}>
         <Link
           to={`/t/${t.slug}`}
-          className="flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
+          className="ferda-event-action flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
           style={{ color: '#006747' }}
         >
           Leaderboard
         </Link>
         <Link to={`/t/${t.slug}/register`}
-          className="flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
+          className="ferda-event-action flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
           style={{ color: '#006747', borderLeft: '1px solid #f0ece0' }}>
           RSVP
         </Link>
         {organizer && <Link to={`/t/${t.slug}/organizer`}
-          className="flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
+          className="ferda-event-action flex-1 text-center py-2.5 font-body text-xs uppercase tracking-widest active:bg-gray-100"
           style={{ color: '#006747', borderLeft: '1px solid #f0ece0' }}>
           Manage Event
         </Link>}
