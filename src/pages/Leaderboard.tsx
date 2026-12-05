@@ -89,6 +89,7 @@ export function Leaderboard() {
   const fixedPoints = available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play')
   const threshold = available / 2 + .5
   const remaining = Math.max(0, available - won.team1 - won.team2)
+  const unprojected = Math.max(0, available - projected.team1 - projected.team2)
   const progress = (n: number) => Math.max(0, Math.min(100, n / available * 100)) + '%'
   return <div className="ferda-board min-h-screen bg-[#faf6ee] text-[#103421]">
     <header className="ferda-cup-header">
@@ -111,7 +112,7 @@ export function Leaderboard() {
           <span className="cup-earned two" style={{width:progress(won.team2)}} />
           <i aria-hidden="true" />
         </div>
-        <div className="ferda-cup-meta"><span>{won.team1 >= threshold ? 'Victory secured' : fmt(threshold-won.team1)+' to win'}</span><span>{fmt(remaining)} undecided</span><span>{won.team2 >= threshold ? 'Victory secured' : fmt(threshold-won.team2)+' to win'}</span></div>
+        <div className="ferda-cup-meta"><span>{won.team1 >= threshold ? 'Victory secured' : fmt(threshold-won.team1)+' to win'}</span><span>{fmt(unprojected)} unprojected</span><span>{won.team2 >= threshold ? 'Victory secured' : fmt(threshold-won.team2)+' to win'}</span></div>
       </div>}
     </header><TabNav />
     <div className="ferda-board-content"><ResumeMatch data={data} />
