@@ -102,3 +102,22 @@ button,input,select,textarea { font-family:var(--ferda-ui); }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important; }
 }
+
+/* Compact Cup broadcast hierarchy. */
+.ferda-cup-title { padding:14px 40px 14px 16px; margin:-16px -16px 0; background:var(--ferda-ink); color:#fffaf0; }
+.ferda-cup-title .ferda-muted { color:#d5e4d9; }
+.ferda-cup-kicker { text-transform:uppercase; letter-spacing:.12em; font-size:11px; font-weight:700; color:#e4d58a; }
+.ferda-cup-title .absolute { right:8px; top:12px; }
+.ferda-projection { display:flex; flex-direction:column; align-items:flex-start; line-height:1.15; gap:2px; }
+.ferda-projection strong { font-size:21px; font-variant-numeric:tabular-nums; }
+.ferda-cup-team[data-side=team2] .ferda-projection { align-items:flex-end; order:-1; }
+.ferda-cup-track { height:14px; }
+.ferda-cup-legend { display:flex; justify-content:center; gap:16px; margin-top:8px; font-size:11px; color:var(--ferda-muted); }
+.ferda-cup-legend span { display:flex; align-items:center; gap:5px; }
+.ferda-cup-legend i { width:10px; height:10px; border-radius:2px; background:var(--ferda-green); }
+.ferda-cup-legend span:last-child i { background:repeating-linear-gradient(135deg,#b1cdbd 0 3px,#d4e2d9 3px 6px); }
+.ferda-match-list { display:grid; gap:6px; }
+.ferda-match-row { background:#fff; border:1px solid var(--ferda-line); border-radius:10px; padding:9px 10px; min-height:56px; }
+.ferda-match-side { gap:3px; }
+.ferda-board-content { gap:12px; }
+@media(min-width:800px) { .ferda-cup-title { margin:-24px -32px 0; padding-left:32px; } }
