@@ -21,12 +21,13 @@ export function TabNav() {
         return (
           <button
             key={label}
+            aria-current={active ? "page" : undefined}
             onClick={() => navigate(to)}
-            className="flex-1 py-2.5 text-xs font-body tracking-widest uppercase transition-colors"
+            className="flex-1 min-h-[44px] py-2.5 text-xs font-body tracking-widest uppercase transition-colors"
             style={
               active
                 ? { color: '#FFF200', borderBottom: '2px solid #FFF200' }
-                : { color: 'rgba(255,255,255,0.45)', borderBottom: '2px solid transparent' }
+                : { color: 'rgba(255,255,255,0.85)', borderBottom: '2px solid transparent' }
             }
           >
             {label}
