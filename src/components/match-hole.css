@@ -80,3 +80,15 @@
 .club-map .ferda-map-canvas .rf-map-target-hud { bottom:72px; right:8px; padding:8px 12px; max-width:none; }
 .club-map .rf-map-target-hud strong { font:700 24px/1.1 Georgia,serif; color:white; }
 .club-map .rf-map-target-hud small { font:12px system-ui,sans-serif; color:#faf6ee; }
+
+/* On-course controls share a consistent touch surface without obscuring the map. */
+.club-hole-nav,.club-dock,.club-header small { font-family:var(--ferda-ui,system-ui); }
+.club-action { min-height:44px; border-radius:var(--ferda-radius,12px); }
+.club-slope { min-height:44px;min-width:44px;border-radius:12px; }
+.club-dock { gap:12px;box-shadow:0 -2px 14px #10261b24; }
+.club-dock > :first-child { min-width:0;overflow-wrap:anywhere; }
+.club-dock strong,.club-dock small,.club-map .rf-map-yardage-hud strong { font-variant-numeric:tabular-nums; }
+.club-map .rf-map-yardage-hud>strong { font-family:var(--ferda-ui,system-ui); }
+.club-map .rf-map-yardage-hud>small { font:12px var(--ferda-ui,system-ui); }
+.club-header button:first-child { min-height:44px; }
+.club-header small { font-size:12px; }

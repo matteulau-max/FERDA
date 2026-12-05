@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { MOCK_TOURNAMENT } from '../src/lib/mockData'
+
+const origin = 'http://127.0.0.1:4173'
+test.beforeEach(async ({ context }) => {
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname.startsWith('/api/')) {
+      if (route.request().method() !== 'GET') return route.abort()
+      const action = url.searchParams.get('action')
+      if (action === 'getTournament') return route.fulfill({ json: MOCK_TOURNAMENT })
+      if (action === 'listTournaments') return route.fulfill({ json: { tournaments: [{ slug: 'ui-review', name: 'FERDA UI Review', team1Name: MOCK_TOURNAMENT.teams.team1.name, team2Name: MOCK_TOURNAMENT.teams.team2.name, playerCount: MOCK_TOURNAMENT.players.length, sessionCount: MOCK_TOURNAMENT.sessions.length, matchCount: MOCK_TOURNAMENT.sessions.reduce((n,s)=>n+s.matches.length,0), createdAt: '2026-01-01T00:00:00Z' }] } })
+      return route.abort()
+    }
+    return route.continue()
+  })
+})
+for (const screen of [
+  { name: 'hub', path: '/', ready: 'FERDA UI Review' },
+  { name: 'leaderboard', path: '/t/ui-review', ready: 'Team USA' },
+  { name: 'scorecard', path: '/t/ui-review/match/M001', ready: 'Morning Scramble' },
+  { name: 'hole', path: '/t/ui-review/match/M001?hole=1', ready: 'Hole 1' },
+]) {
+  test(screen.name, async ({ page }, info) => {
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto(screen.path)
+    await expect(page.getByText(screen.ready, { exact: false }).first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await info.attach(screen.name, { body: await page.screenshot({ fullPage: true, animations: 'disabled' }), contentType: 'image/png' })
+    const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
+    await info.attach(screen.name+'-accessibility', { body: JSON.stringify(accessibility.violations, null, 2), contentType: 'application/json' })
+    expect(errors).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
+  })
+}
+test('round selection', async ({ page }) => {
+  await page.goto('/t/ui-review')
+  const rounds = page.getByRole('navigation', { name: 'Cumulative Cup score by round' }).getByRole('button')
+  await expect(rounds.first()).toBeVisible()
+  await rounds.last().click()
+  await expect(rounds.last()).toHaveAttribute('aria-pressed', 'true')
+})
+test('hole navigation', async ({ page }) => {
+  await page.goto('/t/ui-review/match/M001?hole=1')
+  await expect(page.getByRole('button', { name: 'Next hole' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next hole' }).click()
+  await expect(page.getByRole('navigation', { name: 'Hole selection' })).toContainText('Hole 2')
+})
+
+test('offline score edit is queued locally', async ({ page, context }) => {
+  await page.goto('/t/ui-review/match/M001?hole=1')
+  await page.getByRole('button', { name: 'Edit scores' }).click()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Increase Matt score' }).click()
+  await expect(page.getByText('Saved on this device · waiting to sync')).toBeVisible()
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k=>k.startsWith('ferda-score-v1:')))).toBeTruthy()
+})
+
+test('best ball scorecard shows individual players and par', async ({ page }, info) => {
+  await page.goto('/t/ui-review/match/M003')
+  const card = page.getByRole('dialog', { name: 'Full match scorecard' })
+  await expect(card).toBeVisible()
+  const table = card.locator('.match-card-grid')
+  await expect(table).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: 'Par', exact: true })).toBeVisible()
+  for (const name of ['Matt','Chris','Nick','Danny']) await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
+  const firstHole = table.locator('tbody tr').first()
+  await expect(firstHole.locator('.card-par')).toHaveText('4')
+  await expect(firstHole.locator('.gross-mark')).toHaveCount(4)
+  for (const [i, score] of ['5','4','4','5'].entries()) await expect(firstHole.locator('.gross-mark').nth(i)).toHaveText(new RegExp('^'+score))
+  await expect(table.getByRole('columnheader', { name: 'Lead', exact: true })).toBeVisible()
+  await expect(table.locator('tbody tr .card-lead').first()).not.toHaveText('–')
+  expect(await table.locator('[data-won=true]').count()).toBeGreaterThan(0)
+  const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
+  await info.attach('best-ball-accessibility', { body: JSON.stringify(accessibility.violations, null, 2), contentType: 'application/json' })
+  await info.attach('best-ball-scorecard', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' })
+})
