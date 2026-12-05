@@ -26,3 +26,11 @@
 .match-card-sheet > header { flex:none; }
 .match-card-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; }
 .match-card-grid thead { position:sticky; top:0; z-index:2; box-shadow:0 1px 0 #c7cbbf; }
+
+.match-card-sheet { width:min(100%,640px); }
+.match-card-grid caption small,.gross-subtotal small { font-size:12px; }
+.match-card-grid td:last-child { font-size:12px; }
+.match-card-grid th button { min-height:44px; }
+.match-card-grid th,.match-card-grid td { overflow-wrap:anywhere; }
+.match-card-sheet header button { font-family:var(--ferda-ui,system-ui); }
+.match-card-grid th[scope=colgroup] { color:var(--ferda-ink,#103421); font-size:12px; }
