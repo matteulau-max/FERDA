@@ -195,12 +195,12 @@ function MatchScorecard() {
   return (
     <div className="ferda-immersive-page" style={{ background: '#FDF8E8' }}>
       {<header className="club-header">
-        <button onClick={() => navigate(href(base))} aria-label="Return to tournament leaderboard"><strong>{data.name || 'Ferda Open'}</strong><small>{subtitle}</small></button>
+        <button onClick={() => navigate(href(base))} aria-label="Return to tournament leaderboard"><strong>{data.name || 'Ferda Invitational'}</strong><small>{subtitle}</small></button>
         <button className="club-card-icon" onClick={() => setScoreView('table')} aria-label="Open full match scorecard" title="Full scorecard"><svg width="30" height="25" viewBox="0 0 30 25" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="1" y="2" width="28" height="21" rx="3"/><path d="M2 9h26M2 16h26M10 9v13m10-13v13"/></svg></button>
       </header>}
       {saveStatus !== 'idle' && (
         <div
-          className="px-3 py-0.5 text-[10px] font-body flex items-center gap-1.5"
+          role="status" className="px-3 py-1.5 text-xs font-body flex items-center gap-1.5"
           style={{
             background: saveStatus === 'error' ? '#fef3f2' : '#e8f5ef',
             color: saveStatus === 'error' ? '#c41e3a' : '#006747',
@@ -234,7 +234,7 @@ function MatchScorecard() {
         <header><div><small>{subtitle}</small><h1>Match scorecard</h1></div><button onClick={() => setScoreView('hole')}>Hole view ↓</button></header>
         <div className="match-card-scroll">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
-        {course ? <table className="match-card-grid"><caption>{course.name} · Gross scores<small>Circle under par · Box over par · Double outline for 2+ · Dot per handicap stroke</small></caption><thead><tr><th rowSpan={2}>Hole</th>{sides.map(side => <th key={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Match</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
+        {course ? <table className="match-card-grid"><caption>{course.name} · Gross scores<small>Circle: birdie or better · Box: bogey or worse · Double: 2+ strokes from par · Dots: handicap strokes</small></caption><thead><tr><th rowSpan={2}>Hole</th>{sides.map(side => <th key={side.key} scope="colgroup" colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Match</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
         {nines.map(holes => <tbody key={holes[0]}>{holes.map(n => {
           const lead = standings.get(n)
           const par = course.holes.find(h => h.number === n)?.par
@@ -247,7 +247,7 @@ function MatchScorecard() {
             return <td key={side.key+name}><span className="gross-mark" data-shape={diff < 0 ? 'circle' : diff > 0 ? 'box' : undefined} data-double={Math.abs(diff) >= 2} data-won={winners[n]?.side === side.key && winners[n]?.players.includes(name)} aria-label={`${name}, hole ${n}, par ${par}, ${gross || 'unscored'}, ${strokes} handicap strokes`}>
               {gross || '–'}{strokes > 0 && <sup aria-hidden="true">{'•'.repeat(strokes)}</sup>}
             </span></td>
-          }))}<td>{lead === undefined ? '–' : lead === 0 ? 'Tied' : (lead > 0 ? sides[0].name : sides[1].name)+' +'+Math.abs(lead)}</td></tr>
+          }))}<td>{lead === undefined ? '–' : lead === 0 ? 'AS' : (lead > 0 ? sides[0].name : sides[1].name)+' '+Math.abs(lead)+(rules.scoring === 'Match Play' ? ' UP' : ' ahead')}</td></tr>
         })}{totalRow(holes[0] <= 9 ? 'Front' : 'Back', holes)}</tbody>)}<tfoot>{totalRow('Total', holeNumbers)}</tfoot></table> : <p>Course scorecard unavailable.</p>}
         <details><summary>Scoring details &amp; adjustments</summary>
         <TeamPulse data={data} expanded={showTeamPulse} onToggle={() => setShowTeamPulse(v => !v)} />
@@ -303,7 +303,7 @@ function MatchScorecard() {
       )}
 
       {cardOpen && <footer className="text-center text-[10px] font-body text-gray-400 py-1">
-        Scores auto-saved · Updates every 10s
+        Scores sync when connected · Refreshes every 15s
       </footer>}
       </details></div></dialog>
     </div>
