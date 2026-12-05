@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 import { MOCK_TOURNAMENT } from '../src/lib/mockData'
 
 const origin = 'http://127.0.0.1:4173'
@@ -29,6 +30,8 @@ for (const screen of [
     await expect(page.getByText(screen.ready, { exact: false }).first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await info.attach(screen.name, { body: await page.screenshot({ fullPage: true, animations: 'disabled' }), contentType: 'image/png' })
+    const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
+    await info.attach(screen.name+'-accessibility', { body: JSON.stringify(accessibility.violations, null, 2), contentType: 'application/json' })
     expect(errors).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
   })
@@ -45,4 +48,13 @@ test('hole navigation', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Next hole' })).toBeVisible()
   await page.getByRole('button', { name: 'Next hole' }).click()
   await expect(page.getByRole('navigation', { name: 'Hole selection' })).toContainText('Hole 2')
+})
+
+test('offline score edit is queued locally', async ({ page, context }) => {
+  await page.goto('/t/ui-review/match/M001?hole=1')
+  await page.getByRole('button', { name: 'Edit scores' }).click()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Increase Matt score' }).click()
+  await expect(page.getByText('Saved on this device · waiting to sync')).toBeVisible()
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k=>k.startsWith('ferda-score-v1:')))).toBeTruthy()
 })
