@@ -234,11 +234,11 @@ function MatchScorecard() {
         <header><div><small>{subtitle}</small><h1>Match scorecard</h1></div><button onClick={() => setScoreView('hole')}>Hole view ↓</button></header>
         <div className="match-card-scroll">
         <StatusBanner status={status} team1={data.teams.team1} team2={data.teams.team2} />
-        {course ? <table className="match-card-grid"><caption>{course.name} · Individual gross scores</caption><thead><tr><th rowSpan={2}>Hole</th><th rowSpan={2}>Par</th>{sides.map(side => <th key={side.key} scope="colgroup" data-team={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th rowSpan={2}>Lead</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
+        {course ? <table className="match-card-grid"><caption>{course.name} · Individual gross scores</caption><colgroup span={2}/>{sides.map(side => <colgroup key={side.key} span={side.golfers.length}/>)}<colgroup span={1}/><thead><tr><th scope="col" rowSpan={2}>Hole</th><th scope="col" rowSpan={2}>Par</th>{sides.map(side => <th key={side.key} scope="colgroup" data-team={side.key} colSpan={side.golfers.length}>{side.name}</th>)}<th scope="col" rowSpan={2}>Lead</th></tr><tr>{sides.flatMap(side => side.golfers.map(name => <th scope="col" key={side.key+name} title={name}>{rules.format === 'Scramble' ? 'Team' : name.split(' ')[0]}</th>))}</tr></thead>
         {nines.map(holes => <tbody key={holes[0]}>{holes.map(n => {
           const lead = standings.get(n)
           const par = course.holes.find(h => h.number === n)?.par
-          return <tr key={n}><th><button aria-label={'Open hole '+n} onClick={() => {setSelectedHole(n); setScoreView('hole')}}>{n}</button></th><td className="card-par">{par ?? "–"}</td>{sides.flatMap(side => side.golfers.map(name => {
+          return <tr key={n}><th scope="row"><button aria-label={'Open hole '+n} onClick={() => {setSelectedHole(n); setScoreView('hole')}}>{n}</button></th><td className="card-par">{par ?? "–"}</td>{sides.flatMap(side => side.golfers.map(name => {
             const gross = localScores[n]?.[side.key]?.[name] || 0
             const diff = gross && par ? gross - par : 0
             const strokes = rules.format === 'Scramble'
