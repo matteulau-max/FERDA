@@ -8,3 +8,5 @@ FERDA is a mobile-first live sports companion, not an enterprise dashboard. Opti
 - Preserve existing brand and established component patterns unless redesign is explicitly requested. Do not change scoring logic to simplify UI.
 - For course maps, preserve pinch-to-zoom, legible distance labels and map context; avoid redundant zoom controls. Provide accessible alternatives for essential gestures.
 - Prefer clear feedback for pending, saved, failed and offline states; never imply a score was saved until confirmed.
+
+- Match scorecards should look like traditional golf cards: individual gross scores visible in non-scramble formats, compact par and lead columns, subtle team-colored hole-winning highlights, and nine/total subtotals. Keep advanced analytics in scoring details; no default charts or extra toggles.
