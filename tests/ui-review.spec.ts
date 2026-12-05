@@ -58,3 +58,14 @@ test('offline score edit is queued locally', async ({ page, context }) => {
   await expect(page.getByText('Saved on this device · waiting to sync')).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).some(k=>k.startsWith('ferda-score-v1:')))).toBeTruthy()
 })
+
+test('best ball scorecard shows individual players and par', async ({ page }, info) => {
+  await page.goto('/t/ui-review/match/M003')
+  const card = page.getByRole('dialog', { name: 'Full match scorecard' })
+  await expect(card).toBeVisible()
+  const table = card.locator('.match-card-grid')
+  await expect(table.getByRole('columnheader', { name: 'Par', exact: true })).toBeVisible()
+  for (const name of ['Matt','Chris','Nick','Danny']) await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
+  await expect(table.locator('tbody tr').first().locator('.gross-mark')).toHaveCount(4)
+  await info.attach('best-ball-scorecard', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' })
+})
