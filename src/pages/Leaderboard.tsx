@@ -86,27 +86,43 @@ export function Leaderboard() {
   }
   const fmt = (n:number) => n % 1 === .5 ? (Math.floor(n) || '')+'½' : String(n)
   const available = rounds.reduce((sum,r) => sum+r.rows.length,0)
-  return <div className="min-h-screen bg-[#faf6ee] text-[#103421]">
-    <header className="px-4 pt-4 pb-3 border-b border-[#dad9cc]">
-      <div className="relative text-center px-8"><h1 className="truncate text-2xl font-bold">{data.name || 'Ferda Invitational'}</h1>
+  const fixedPoints = available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play')
+  const threshold = available / 2 + .5
+  const remaining = Math.max(0, available - won.team1 - won.team2)
+  const progress = (n: number) => Math.max(0, Math.min(100, n / available * 100)) + '%'
+  return <div className="ferda-board min-h-screen bg-[#faf6ee] text-[#103421]">
+    <header className="ferda-cup-header">
+      <div className="relative text-center px-8"><h1 className="font-serif text-2xl font-bold break-words">{data.name || 'Ferda Invitational'}</h1>
         <div className="absolute right-0 top-0 rounded bg-[#103421]"><OverflowMenu /></div>
-        {available > 0 && rounds.every(r => r.rules.scoring !== 'Total Stroke Play') && <small className="italic">First to {fmt((available+1)/2)}</small>}
+        {fixedPoints && <small className="ferda-muted">First to {fmt(threshold)} points</small>}
       </div>
-      <div className="grid grid-cols-2 gap-4 pt-3">
-        {(['team1','team2'] as const).map(side => <div key={side} className="min-w-0">
+      <div className="ferda-cup-teams">
+        {(['team1','team2'] as const).map(side => <div key={side} className="ferda-cup-team min-w-0" data-side={side}>
           <strong className="flex items-center gap-2"><i aria-hidden="true" className="h-2 w-2 rounded-full shrink-0" style={{background:side === 'team1' ? '#006747' : '#c41e3a'}}/>{teams[side].name}</strong>
-          <div className="flex items-baseline gap-2"><b className="text-4xl tabular-nums"><span className="sr-only">Points won </span>{fmt(won[side])}</b><small className="text-[#666b62]">{fmt(projected[side])} proj.</small></div>
+          <div className="flex items-baseline gap-2"><b className="text-4xl tabular-nums"><span className="sr-only">Points won </span>{fmt(won[side])}</b><small className="ferda-projection">{fmt(projected[side])} projected</small></div>
         </div>)}
       </div>
+      {fixedPoints && <div className="ferda-cup-progress">
+        <div className="ferda-cup-track" role="img" aria-label={teams.team1.name+' '+fmt(won.team1)+' earned, '+fmt(projected.team1)+' projected; '+teams.team2.name+' '+fmt(won.team2)+' earned, '+fmt(projected.team2)+' projected; '+fmt(remaining)+' undecided'}>
+          <span className="cup-earned one" style={{width:progress(won.team1)}} />
+          <span className="cup-projected one" style={{width:progress(projected.team1-won.team1)}} />
+          <span className="cup-unallocated" />
+          <span className="cup-projected two" style={{width:progress(projected.team2-won.team2)}} />
+          <span className="cup-earned two" style={{width:progress(won.team2)}} />
+          <i aria-hidden="true" />
+        </div>
+        <div className="ferda-cup-meta"><span>{won.team1 >= threshold ? 'Victory secured' : fmt(threshold-won.team1)+' to win'}</span><span>{fmt(remaining)} undecided</span><span>{won.team2 >= threshold ? 'Victory secured' : fmt(threshold-won.team2)+' to win'}</span></div>
+      </div>}
     </header><TabNav />
-    <div className="px-3 py-3 flex flex-col gap-3"><ResumeMatch data={data} />
+    <div className="ferda-board-content"><ResumeMatch data={data} />
     {round && <section>
-      <nav aria-label="Cumulative Cup score by round" className="flex overflow-x-auto gap-1 pb-2">
+      <div className="ferda-round-label"><strong>Rounds</strong><small>{rounds.length} rounds · swipe to browse</small></div>
+      <nav aria-label="Cumulative Cup score by round" className="ferda-rounds">
         {rounds.map((item, i) => <button key={item.session.name} aria-pressed={item === round} aria-current={item === current ? 'step' : undefined}
-          onClick={() => setSelected(item.session.name)} className={`flex-1 min-w-[70px] rounded-lg px-2 py-2 text-center ${item === round ? 'bg-[#e2ecd6] text-[#103421]' : 'bg-transparent'}`}>
+          onClick={() => setSelected(item.session.name)} className="ferda-round">
           <small className="block">R{i + 1}</small>
           <strong className="block tabular-nums">{item.started ? fmt(item.cup.team1)+' – '+fmt(item.cup.team2) : '—'}</strong>
-          <small className="block text-[10px]">{item.finished ? '✓ Final' : item.started ? 'Live' : item === current ? 'Up next' : 'Upcoming'}</small>
+          <small className="block text-xs">{item.finished ? '✓ Final' : item.started ? 'Live' : item === current ? 'Up next' : 'Upcoming'}</small>
         </button>)}
       </nav>
       <div className="flex items-center justify-between border-b py-2"><strong>{round.session.name}</strong><small>{round.session.format}</small></div>
@@ -115,10 +131,10 @@ export function Leaderboard() {
     {round.rows.map(({match,status}) => {
       const margin = status.result?.text ?? (Math.abs(status.t1Up)+(round.rules.scoring === 'Match Play' ? ' UP' : ' ahead'))
       const badge = <MatchLeadPill side={status.t1Up > 0 ? 'team1' : 'team2'} final={status.isComplete} label={margin} />
-      return <Link key={match.id} to={base+'/match/'+encodeURIComponent(match.id)} className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center border-t py-3">
-        <div>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')} {status.t1Up>0 && badge}</div>
+      return <Link key={match.id} to={base+'/match/'+encodeURIComponent(match.id)} className="ferda-match-row">
+        <div className="ferda-match-side" data-leading={status.t1Up>0}><span>{match.team1Players.map(n=>n.split(' ')[0]).join(' / ')}</span>{status.t1Up>0 && badge}</div>
         <small className="text-xs text-center">{status.isComplete ? (status.t1Up ? 'Final' : 'Halved') : status.holesPlayed ? (status.t1Up ? 'Thru ' : 'Tied thru ')+status.holesPlayed : 'Upcoming'}</small>
-        <div className="text-right">{status.t1Up<0 && badge} {match.team2Players.map(n=>n.split(' ')[0]).join(' / ')}</div>
+        <div className="ferda-match-side text-right" data-leading={status.t1Up<0}><span>{match.team2Players.map(n=>n.split(' ')[0]).join(' / ')}</span>{status.t1Up<0 && badge}</div>
         {round.rules.scoring === 'Match Play' && status.holesPlayed > 0 && !status.isComplete && Math.abs(status.t1Up) === status.holesRemaining && <small className="col-span-3 text-xs text-[#496454]">{status.t1Up > 0 ? teams.team2.name : teams.team1.name} must win {status.holesRemaining === 1 ? 'the last hole' : 'all '+status.holesRemaining+' remaining holes'} to tie.</small>}
       </Link>
     })}</section>}
@@ -126,7 +142,7 @@ export function Leaderboard() {
         <PlayerLeaderboard sessions={sessions} players={players} courses={courses} /></details>
       </div>
 
-      <footer className="text-center text-xs font-body text-gray-400 py-6">
+      <footer className="text-center text-xs font-body text-gray-600 py-6">
         Live tournament leaderboard
       </footer>
     </div>
