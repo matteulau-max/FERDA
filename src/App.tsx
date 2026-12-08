@@ -6,6 +6,8 @@ import { Scorecard } from './pages/Scorecard'
 import { Manual } from './pages/Manual'
 import { NewTournament } from './pages/NewTournament'
 import { Setup } from './pages/Setup'
+import { Clubhouse } from './pages/Clubhouse'
+import { RoadToFerda } from './pages/RoadToFerda'
 import { Tournaments } from './pages/Tournaments'
 import { History } from './pages/History'
 import { Organizer } from './pages/Organizer'
@@ -71,6 +73,9 @@ export default function App() {
       <Routes>
         {/* The landing page: every tournament, and the way to add one */}
         <Route path="/" element={<Tournaments />} />
+        <Route path="/tournaments" element={<Tournaments />} />
+        <Route path="/clubhouse" element={<Clubhouse />} />
+        <Route path="/road-to-ferda" element={<RoadToFerda />} />
         <Route path="/new" element={<NewTournament />} />
         <Route path="/history" element={<History />} />
         <Route path="/profile" element={<PlayerProfile />} />
