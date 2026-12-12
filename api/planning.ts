@@ -23,6 +23,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const actorId = await requireEventOrganizer(req, pool, tournament.id)
 
     if (req.method === 'GET') {
+      if (req.query.view === 'access') return res.status(204).end()
+
       const [tasks, invitations, registrations, schedule, expenses, payments, publications] = await Promise.all([
         pool.query('select id,title,owner_user_id,due_at,status from public.planning_tasks where tournament_id=$1 order by due_at nulls last,created_at', [tournament.id]),
         pool.query('select id,player_id,invitee_name,status from public.event_invitations where tournament_id=$1 order by invitee_name', [tournament.id]),
