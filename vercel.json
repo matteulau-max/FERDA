@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/road-to-ferda", "destination": "/road-to-ferda.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
