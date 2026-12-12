@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { avatarUrl } from '../lib/avatar'
 import { QuestionnaireDraft } from '../components/QuestionnaireDraft'
+import { questionnaireResultsPath, questionnaireTournament } from '../lib/questionnaire'
 
 const PLANNING_URL = '/api/planning'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
@@ -191,6 +192,7 @@ export function Organizer() {
       </section> : <>
         <div className="flex justify-end"><button className="text-sm underline" onClick={() => { sessionStorage.removeItem(sessionKey); setSession(null); setData(null) }}>Sign out</button></div>
         {data ? <>
+          {slug === questionnaireTournament && <Link className="inline-block rounded-lg border bg-white px-4 py-3 text-[#006747]" to={questionnaireResultsPath}>2027 questionnaire results</Link>}
           <div className="flex gap-2">
             <button type="button" aria-pressed={!showQuestionnaire} onClick={() => setShowQuestionnaire(false)} className={`rounded-lg px-4 py-2 text-sm border ${!showQuestionnaire ? 'bg-[#006747] text-white' : 'bg-white'}`}>Planning</button>
             <button type="button" aria-pressed={showQuestionnaire} onClick={() => setShowQuestionnaire(true)} className={`rounded-lg px-4 py-2 text-sm border ${showQuestionnaire ? 'bg-[#006747] text-white' : 'bg-white'}`}>Questionnaire</button>
