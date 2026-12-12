@@ -3,7 +3,7 @@ import { ProfileMenu } from '../components/ProfileMenu'
 import { useFerdaSession } from '../lib/ferdaAuth'
 import { HomeSignIn } from '../components/HomeSignIn'
 
-const milestones = ['Player questionnaire','Location and date selection','Official tournament announcement','Player commitments',"Captains’ draft",'Tournament weekend']
+const milestones = ['Location selection', 'Final player commitments', 'Draft', 'Play']
 export function Clubhouse() {
   const session = useFerdaSession()
   return <div className="min-h-screen bg-[#FDF8E8] pb-8">
