@@ -1,4 +1,4 @@
--- Apply in isolated test database before production rollout.
+-- Private annual player questionnaire responses.
 begin;
 create table if not exists public.ferda_questionnaire_responses (
  user_id uuid not null references auth.users(id) on delete cascade,
@@ -13,6 +13,6 @@ create table if not exists public.ferda_questionnaire_responses (
  primary key (user_id, season)
 );
 alter table public.ferda_questionnaire_responses enable row level security;
-revoke all on public.ferda_questionnaire_responses from anon, authenticated;
+revoke all on public.ferda_questionnaire_responses from public, anon, authenticated;
 -- Access is through the verified server endpoint, not direct client grants.
 commit;

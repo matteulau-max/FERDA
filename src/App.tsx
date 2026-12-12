@@ -8,6 +8,8 @@ import { NewTournament } from './pages/NewTournament'
 import { Setup } from './pages/Setup'
 import { Clubhouse } from './pages/Clubhouse'
 import { RoadToFerda } from './pages/RoadToFerda'
+import { QuestionnaireResults } from './pages/QuestionnaireResults'
+import { questionnaireResultsPath } from './lib/questionnaire'
 import { Tournaments } from './pages/Tournaments'
 import { History } from './pages/History'
 import { Organizer } from './pages/Organizer'
@@ -76,6 +78,7 @@ export default function App() {
         <Route path="/tournaments" element={<Tournaments />} />
         <Route path="/clubhouse" element={<Clubhouse />} />
         <Route path="/road-to-ferda" element={<RoadToFerda />} />
+        <Route path={questionnaireResultsPath} element={<QuestionnaireResults />} />
         <Route path="/new" element={<NewTournament />} />
         <Route path="/history" element={<History />} />
         <Route path="/profile" element={<PlayerProfile />} />
