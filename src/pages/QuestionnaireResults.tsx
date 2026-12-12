@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { QuestionnaireTripFit } from '../components/QuestionnaireTripFit'
 import { useFerdaSession } from '../lib/ferdaAuth'
 import {
   formatQuestionnaireWeekend, months, questionnaireTournament, questions, type QuestionnaireResult,
@@ -96,6 +97,7 @@ function Results({ accessToken }: { accessToken: string }) {
     .map(([date, count]) => [formatQuestionnaireWeekend(date), count])
 
   return <>
+    <QuestionnaireTripFit responses={responses} />
     <section className="rounded-xl border bg-white p-5 space-y-4" aria-labelledby="planning-summary">
       <div>
         <h2 id="planning-summary" className="font-serif text-xl">Planning at a glance</h2>
