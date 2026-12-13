@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#afcebb"/><stop offset="1" stop-color="#fff1c5"/></linearGradient>
+ <path id="pine" d="M0 0l-9 26 6-3-13 23 9-3-15 24 14-5-19 27 24-7v22h6V82l23 7L8 62l14 5L7 43l9 3L3 23l6 3Z"/>
+ <g id="grove"><use href="#pine"/><use href="#pine" transform="translate(32 34) scale(.7)"/><use href="#pine" transform="translate(65 17) scale(.9)"/></g>
+ <filter id="paper"><feTurbulence baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h600v130H0z"/>
+<circle cx="414" cy="54" r="34" fill="#fff3c9"/>
+<path fill="#789888" d="M0 80L110 39l54 21 36-7 54 22 83-40 78 37 90-38 95 20v120H0"/>
+<path fill="#476f5b" d="M0 72Q100 49 269 102Q451 48 600 80V220H0"/>
+<path fill="#95aa66" d="M0 91Q155 79 278 110Q470 76 600 100V220H0"/>
+<path fill="#d5d98b" d="M46 220C54 156 413 158 254 130S268 104 297 105C115 123 513 131 410 155S345 194 519 220"/>
+<ellipse cx="411" cy="158" rx="105" ry="15" fill="#e3e69d"/>
+<path d="M420 158V69" stroke="#183e33" stroke-width="3"/><path fill="#173d32" d="M420 69l41 12-41 10Z"/>
+<path fill="#fff2ca" d="M126 144q32-20 78-10t-78 10M475 132q25-10 64-1t-64 1"/>
+<g fill="#214d39"><use href="#grove" transform="translate(108 44) scale(.68)"/><use href="#grove" transform="translate(504 39) scale(.7)"/></g>
+<g fill="#0d392b"><use href="#grove" transform="translate(18 -42) scale(1.9)"/><use href="#grove" transform="translate(595 -15) scale(-1.5 1.5)"/>
+<path d="M0 124Q183 215 307 192T600 136V220H0"/></g>
+<path filter="url(#paper)" opacity=".18" d="M0 0h600v220H0z"/>
+</svg>

@@ -73,8 +73,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* The landing page: every tournament, and the way to add one */}
-        <Route path="/" element={<Tournaments />} />
+        <Route path="/" element={<Clubhouse />} />
         <Route path="/tournaments" element={<Tournaments />} />
         <Route path="/clubhouse" element={<Clubhouse />} />
         <Route path="/road-to-ferda" element={<RoadToFerda />} />
@@ -85,7 +84,7 @@ export default function App() {
         <Route path="/rangefinder" element={<RangefinderPage />} />
 
         {/* The default tournament — keeps existing links and bookmarks working.
-            Its leaderboard has moved to /t/<slug>, since / now lists them all. */}
+            Its leaderboard has moved to /t/<slug>. */}
         <Route path="/manual" element={<Manual />} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/match/:matchId" element={<Scorecard />} />
