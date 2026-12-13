@@ -78,3 +78,42 @@ test('best ball scorecard shows individual players and par', async ({ page }, in
   await info.attach('best-ball-accessibility', { body: JSON.stringify(accessibility.violations, null, 2), contentType: 'application/json' })
   await info.attach('best-ball-scorecard', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' })
 })
+
+test('Quick Match resumes and finishes a solo nine', async ({page},info) => {
+  await page.goto('/play')
+  const capture = async (name:string) => info.attach(name, {
+    body: await page.screenshot({ fullPage:true }), contentType:'image/png'
+  })
+  await page.getByPlaceholder('Select or type a course').fill('Dyker Beach')
+  await page.getByText('Back 9',{exact:true}).click()
+  await page.getByPlaceholder('Your name').fill('Matt')
+  await capture('quick setup')
+  await page.getByText('Start round').click()
+  for(let n=10;n<=18;n++) {
+    if(n===11) await page.reload()
+    await expect(page.getByText('Hole '+n,{exact:true})).toBeVisible()
+    await page.getByText('Enter scores',{exact:true}).click()
+    await page.getByText('Enter 4',{exact:true}).click()
+    if(n===11) await capture('quick scoring')
+    await page.getByRole('button',{name:n===18?'Finish round':'Next unscored hole →',exact:true}).click()
+  }
+  await expect(page.getByRole('cell',{name:'36'})).toBeVisible()
+  await capture('quick results')
+})
+
+test('Quick Match calculates singles, best ball and round-only allowances', async () => {
+  const { freshRound, standings } = await import('../src/lib/quick')
+  const r = freshRound()
+  r.golfers = ['Matt','Jake'].map(name=>({name,index:'0'}))
+  r.set = 'Front 9'
+  r.match = true
+  for(let h=1;h<=5;h++) r.scores[h]=[4,5]
+  expect(standings(r).status).toBe('Team A 5 & 4 · Thru 5')
+  r.handicap=true
+  r.golfers[1].index='18'
+  expect(standings(r).status).toBe('All square · Thru 5')
+  expect(standings(r).players[1].gross).toBe(25)
+  r.golfers.push({name:'Sam',index:'0'},{name:'Alex',index:'0'})
+  r.scores={1:[4,5,3,6]}
+  expect(standings(r).status).toBe('Team B 1 up · Thru 1')
+})

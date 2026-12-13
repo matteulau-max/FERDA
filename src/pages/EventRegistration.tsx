@@ -99,7 +99,7 @@ export function EventRegistration() {
     <header className="bg-[#006747] text-white px-5 py-7">
       <p className="text-xs uppercase tracking-widest text-[#FFF200]">Ferda Invitational · Registration</p>
       <h1 className="font-serif italic text-2xl mt-2">{eventName || 'Join this tournament'}</h1>
-      <Link to="/" className="text-sm underline mt-3 inline-block">All tournaments</Link>
+      <Link to="/tournaments" className="text-sm underline mt-3 inline-block">All tournaments</Link>
     </header>
     <main className="max-w-lg mx-auto p-4 space-y-4">
       <p className="text-sm text-gray-600">Sign in or create a Ferda account, then RSVP for this event. Your registration is separate from team selection and scoring.</p>

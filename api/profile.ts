@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getPool } from './_lib/db'
 import { verifiedFerdaUser, validateProfileInput } from './_lib/verified-ferda-user'
@@ -11,6 +12,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await verifiedFerdaUser(req)
     if (!user) return res.status(401).json({ error: 'Verified sign-in required' })
     const pool = getPool()
+    // A short-lived capability shared explicitly by a profile owner.
+    if (req.method === 'POST' && req.body?.action === 'buddy') {
+      const sign = (payload: string) => createHmac('sha256', process.env.DATABASE_URL!)
+        .update('ferda:quick-buddy:v1:' + payload).digest('base64url')
+      if (req.body.code === undefined) {
+        const payload = user.id + '.' + (Date.now() + 86400000)
+        return res.status(200).json({code: payload + '.' + sign(payload)})
+      }
+      const code = String(req.body.code)
+      const parts = /^([a-f0-9-]{36})\.(\d{13})\.([a-zA-Z0-9_-]{43})$/.exec(code)
+      if (!parts || Number(parts[2]) < Date.now() ||
+          !timingSafeEqual(Buffer.from(parts[3]), Buffer.from(sign(parts[1]+'.'+parts[2])))) {
+        return res.status(400).json({error:'Invalid or expired buddy code.'})
+      }
+      const { rows } = await pool.query('select full_name, handicap_index from public.player_profiles where user_id=$1', [parts[1]])
+      if (!rows[0]?.full_name) return res.status(404).json({error:'Buddy profile incomplete.'})
+      return res.status(200).json({name:rows[0].full_name, index:rows[0].handicap_index, id:parts[1]})
+    }
     if (req.method === 'GET') {
       const result = await pool.query(
         'select full_name,phone,handicap_index,avatar_path,ghin_number from public.player_profiles where user_id=$1', [user.id],

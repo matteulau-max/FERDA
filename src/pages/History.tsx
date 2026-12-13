@@ -62,7 +62,7 @@ export function History() {
   return (
     <div className="min-h-screen" style={{ background: '#FDF8E8' }}>
       <header className="px-4 py-8 text-center text-white" style={{ background: '#004d34' }}>
-        <Link to="/" className="block text-xs uppercase tracking-widest mb-4" style={{ color: '#FFF200' }}>← All tournaments</Link>
+        <Link to="/tournaments" className="block text-xs uppercase tracking-widest mb-4" style={{ color: '#FFF200' }}>← All tournaments</Link>
         <p className="text-xs uppercase tracking-widest mb-1" style={{ color: '#FFF200' }}>The record books</p>
         <h1 className="font-serif italic text-3xl font-bold" style={{ color: '#FFF200' }}>Tournament History</h1>
         <p className="text-sm mt-2 text-white/70">Final results from completed events</p>
