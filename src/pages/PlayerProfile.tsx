@@ -9,6 +9,20 @@ type ProfileResponse = { email: string; userId: string; profile: Profile | null 
 
 export function PlayerProfile() {
   const session = useFerdaSession()
+  const [code, setCode] = useState('')
+  async function shareCode() {
+    try {
+      const result = await fetch('/api/profile', {
+        method:'POST', headers:{Authorization:'Bearer '+session?.access_token,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'buddy'}),
+      })
+      if (!result.ok) throw new Error()
+      const {code} = await result.json()
+      setCode(code)
+      await navigator.clipboard.writeText(code)
+      setNotice('Buddy code copied.')
+    } catch { setNotice('Could not copy. Select the code below or try again.') }
+  }
   const [email, setEmail] = useState('')
   const [userId, setUserId] = useState('')
   const [name, setName] = useState('')
@@ -22,6 +36,7 @@ export function PlayerProfile() {
 
   useEffect(() => { consumeAuthCallback() }, [])
   useEffect(() => {
+    setCode('')
     if (!session) return
     const controller = new AbortController()
     fetch('/api/profile', {
@@ -68,7 +83,7 @@ export function PlayerProfile() {
   return <div className="min-h-screen bg-[#FDF8E8] pb-12">
     <header className="bg-[#006747] text-white px-5 py-7">
       <h1 className="font-serif italic text-2xl">My Ferda profile</h1>
-      <Link className="underline text-sm mt-2 inline-block" to="/">Back to tournaments</Link>
+      <Link className="underline text-sm mt-2 inline-block" to="/">Back to Clubhouse</Link>
     </header>
     <main className="max-w-lg mx-auto p-4 space-y-4">
       {!session ? <HomeSignIn returnPath="/profile" /> : <section className="bg-white border rounded-xl p-5 space-y-4">
@@ -90,6 +105,12 @@ export function PlayerProfile() {
         <label className="text-sm block">Current golf handicap index
           <input value={handicap} onChange={e => setHandicap(e.target.value)} type="number" min="-10" max="54" step="0.1" className="w-full mt-1 p-3 border rounded-lg" />
         </label>
+        <details>
+          <summary className="cursor-pointer py-3 font-semibold">Quick Match buddy code</summary>
+          <p>Anyone signed in with your code can load your saved name and handicap for 24 hours. Save your profile before sharing.</p>
+          <button className="underline py-3" onClick={shareCode}>Copy my buddy code</button>
+          {code && <input aria-label="Buddy code" className="w-full border p-2" readOnly onFocus={e=>e.target.select()} value={code} />}
+        </details>
         <label className="text-sm block">GHIN number (optional)
           <input value={ghin} onChange={e => setGhin(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" maxLength={12} placeholder="Your GHIN number" className="w-full mt-1 p-3 border rounded-lg" />
         </label>

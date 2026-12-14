@@ -78,3 +78,86 @@ test('best ball scorecard shows individual players and par', async ({ page }, in
   await info.attach('best-ball-accessibility', { body: JSON.stringify(accessibility.violations, null, 2), contentType: 'application/json' })
   await info.attach('best-ball-scorecard', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' })
 })
+
+test('Quick Match resumes and finishes a solo nine', async ({page},info) => {
+  await page.goto('/play')
+  const capture = async (name:string) => info.attach(name, {
+    body: await page.screenshot({ fullPage:true }), contentType:'image/png'
+  })
+  await page.getByPlaceholder('Select or type a course').fill('Dyker Beach')
+  await page.getByText('Back 9',{exact:true}).click()
+  await page.getByPlaceholder('Your name').fill('Matt')
+  await capture('quick setup')
+  await page.getByText('Start round').click()
+  for(let n=10;n<=18;n++) {
+    if(n===11) await page.reload()
+    await expect(page.getByText('Hole '+n,{exact:true})).toBeVisible()
+    await page.getByText('Enter scores',{exact:true}).click()
+    await page.getByText('Enter 4',{exact:true}).click()
+    if(n===11) await capture('quick scoring')
+    await page.getByRole('button',{name:n===18?'Finish round':'Next unscored hole →',exact:true}).click()
+  }
+  await expect(page.getByRole('cell',{name:'36'})).toBeVisible()
+  await capture('quick results')
+})
+
+test('Quick Match calculates singles, best ball and round-only allowances', async () => {
+  const { freshRound, standings } = await import('../src/lib/quick')
+  const r = freshRound()
+  r.golfers = ['Matt','Jake'].map(name=>({name,index:'0'}))
+  r.set = 'Front 9'
+  r.match = true
+  for(let h=1;h<=5;h++) r.scores[h]=[4,5]
+  expect(standings(r).status).toBe('Matt 5 & 4 · Thru 5')
+  r.handicap=true
+  r.golfers[1].index='18'
+  expect(standings(r).status).toBe('All square · Thru 5')
+  expect(standings(r).players[1].gross).toBe(25)
+  r.format='Best ball'; r.golfers[1].team='A'; r.golfers.push({team:'B',name:'Sam',index:'0'},{name:'Alex',index:'0'})
+  r.scores={1:[4,5,3,6]}
+  expect(standings(r).status).toBe('Team B 1 up · Thru 1')
+})
+
+test('team stroke totals use each hole, and scramble accepts one score per side', async () => {
+  const {freshRound,standings,formatIssue}=await import('../src/lib/quick')
+  const r=freshRound()
+  r.format='Best ball'
+  r.golfers=['Matt','Jake','Sam','Chris'].map(name=>({name,index:'0'}))
+  r.scores={1:[3,4,6,5],2:[7,5,4,4]}
+  expect(standings(r).ranked.map(g=>[g.roster,g.gross])).toEqual([['Matt & Sam',7],['Jake & Chris',8]])
+  r.format='Scramble'
+  r.golfers.pop()
+  r.scores={1:[4,5],2:[3,6]}
+  expect(formatIssue(r)).toBe('')
+  expect(standings(r).players.map(g=>[g.roster,g.gross])).toEqual([['Matt & Sam',7],['Jake',11]])
+  r.golfers[1].team='A'
+  expect(formatIssue(r)).toBeTruthy()
+})
+
+test('pick scramble partners and keep assignments on reload', async ({page},info)=>{
+  await page.goto('/play')
+  await page.getByPlaceholder('Select or type a course').fill('Dyker Beach')
+  await page.getByText('Two teams',{exact:true}).click()
+  await page.getByText('Scramble',{exact:true}).click()
+  await page.getByLabel('Scoring',{exact:true}).selectOption('match')
+  await page.getByPlaceholder('Your name').fill('Matt')
+  for(const name of ['Jake','Sam','Chris']){
+    await page.getByText('+ Add guest').click()
+    await page.getByPlaceholder('Guest name').last().fill(name)
+  }
+  await page.getByLabel('Team B for player 3').click()
+  await expect(page.getByText('Start round')).toBeDisabled()
+  await page.getByLabel('Team A for player 4').click()
+  await info.attach('team setup',{body:await page.screenshot({fullPage:true}),contentType:'image/png'})
+  await page.getByText('Start round').click()
+  await page.reload()
+  await page.getByText('Enter scores',{exact:true}).click()
+  await expect(page.getByText('Matt & Chris')).toBeVisible()
+  await expect(page.getByText('Jake & Sam')).toBeVisible()
+  await expect(page.getByText('Enter 4',{exact:true})).toHaveCount(2)
+  await page.getByText('Enter 4',{exact:true}).first().click()
+  await page.getByText('Enter 4',{exact:true}).click()
+  await page.getByLabel('Increase Team B').click()
+  await expect(page.getByText('Team A 1 up · Thru 1')).toBeVisible()
+  await info.attach('team scoring',{body:await page.screenshot(),contentType:'image/png'})
+})

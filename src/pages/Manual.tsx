@@ -75,7 +75,7 @@ export function Manual() {
       <div style={{ ...PAGE, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
         <p style={{ color: MANUAL_COLORS.green, fontSize: 18 }}>Unable to load this tournament</p>
         {error && <p style={{ color: MANUAL_COLORS.red, fontSize: 13, marginTop: 6 }}>{error}</p>}
-        <Link to="/" style={{ marginTop: 16, color: MANUAL_COLORS.green }}>
+        <Link to="/tournaments" style={{ marginTop: 16, color: MANUAL_COLORS.green }}>
           See all tournaments
         </Link>
       </div>

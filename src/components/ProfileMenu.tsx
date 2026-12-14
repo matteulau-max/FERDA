@@ -77,7 +77,7 @@ export function ProfileMenu() {
           {profile?.email && <p className="text-xs text-gray-600 break-all">{profile.email}</p>}
         </div>
         <Link to="/profile" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-semibold hover:bg-white focus-visible:bg-white">My player profile</Link>
-        <Link to="/" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm hover:bg-white focus-visible:bg-white">My tournaments</Link>
+        <Link to="/tournaments" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm hover:bg-white focus-visible:bg-white">My tournaments</Link>
         <div className="border-t border-[#e8e5d8] pt-1">
           <button type="button" className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white" onClick={() => { saveFerdaSession(null); setOpen(false) }}>Sign out</button>
         </div>

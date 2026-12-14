@@ -1,3 +1,5 @@
+import { MyQuestionnaire } from '../components/MyQuestionnaire'
+import type { QuestionnaireResponse } from '../lib/questionnaire'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchTournament, fetchTournaments } from '../lib/api'
@@ -20,7 +22,9 @@ export function RoadToFerda() {
     consumeAuthCallback()
   }, [])
 
-  if (session) return <Questionnaire accessToken={session.access_token} />
+  if (session) return <MyQuestionnaire token={session.access_token}>
+    {saved => <Questionnaire accessToken={session.access_token} saved={saved} />}
+  </MyQuestionnaire>
 
   return <div className="min-h-screen bg-[#FDF8E8] pb-8">
     <main className="max-w-lg mx-auto p-4 space-y-4">
@@ -131,14 +135,14 @@ function PlayerNameField({ returning, name, onChange }: {
   </div>
 }
 
-function Questionnaire({ accessToken }: { accessToken: string }) {
+function Questionnaire({ accessToken, saved }: { accessToken: string; saved: QuestionnaireResponse | null }) {
  const [step,setStep]=useState(0)
- const [answers,setAnswers]=useState<Record<string,string>>({})
- const [preferred,setPreferred]=useState<string[]>([])
- const [blocked,setBlocked]=useState<string[]>([])
+ const [answers,setAnswers]=useState<Record<string,string>>(saved?.answers ?? {})
+ const [preferred,setPreferred]=useState<string[]>(saved?.preferredMonths ?? [])
+ const [blocked,setBlocked]=useState<string[]>(saved?.unavailableWeekends ?? [])
  const [month,setMonth]=useState(2)
- const [name,setName]=useState('')
- const [feedback,setFeedback]=useState('')
+ const [name,setName]=useState(saved?.playerName ?? '')
+ const [feedback,setFeedback]=useState(saved?.feedback ?? '')
  const [done,setDone]=useState(false)
  const [saving, setSaving] = useState(false)
  const [saveError, setSaveError] = useState('')

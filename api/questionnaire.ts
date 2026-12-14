@@ -47,6 +47,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    if (req.method === 'GET' && req.query.view === 'mine') {
+      const user = await verifiedFerdaUser(req)
+      if (!user) return res.status(401).json({ error: 'Please sign in again.' })
+      const { rows } = await getPool().query<QuestionnaireResponse>(
+        `select player_name as "playerName", answers, preferred_months as "preferredMonths",
+                to_json(unavailable_weekends) as "unavailableWeekends", feedback
+           from public.ferda_questionnaire_responses
+          where user_id = $1 and season = $2`,
+        [user.id, questionnaireSeason],
+      )
+      return res.status(200).json({ response: rows[0] ?? null })
+    }
+
     if (req.method === 'GET') {
       if (!req.headers.authorization) throw new OrganizerAuthError(401, 'Organizer sign-in required.')
       const pool = getPool()

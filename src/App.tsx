@@ -6,6 +6,7 @@ import { Scorecard } from './pages/Scorecard'
 import { Manual } from './pages/Manual'
 import { NewTournament } from './pages/NewTournament'
 import { Setup } from './pages/Setup'
+import { QuickMatch } from './pages/QuickMatch'
 import { Clubhouse } from './pages/Clubhouse'
 import { RoadToFerda } from './pages/RoadToFerda'
 import { QuestionnaireResults } from './pages/QuestionnaireResults'
@@ -73,9 +74,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* The landing page: every tournament, and the way to add one */}
-        <Route path="/" element={<Tournaments />} />
+        <Route path="/" element={<Clubhouse />} />
         <Route path="/tournaments" element={<Tournaments />} />
+        <Route path="/play" element={<QuickMatch />} />
         <Route path="/clubhouse" element={<Clubhouse />} />
         <Route path="/road-to-ferda" element={<RoadToFerda />} />
         <Route path={questionnaireResultsPath} element={<QuestionnaireResults />} />
@@ -85,7 +86,7 @@ export default function App() {
         <Route path="/rangefinder" element={<RangefinderPage />} />
 
         {/* The default tournament — keeps existing links and bookmarks working.
-            Its leaderboard has moved to /t/<slug>, since / now lists them all. */}
+            Its leaderboard has moved to /t/<slug>. */}
         <Route path="/manual" element={<Manual />} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/match/:matchId" element={<Scorecard />} />
