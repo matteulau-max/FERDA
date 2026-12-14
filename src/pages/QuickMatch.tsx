@@ -6,6 +6,9 @@ import { useFerdaSession } from '../lib/ferdaAuth'
 import { HOLE_SETS, holeNumbersFor } from '../lib/holes'
 import {
   freshRound,
+  gameFormat,
+  teamOf,
+  formatIssue,
   readRound,
   recentRounds,
   historyKey,
@@ -18,6 +21,8 @@ import courses from '../data/gps-courses.json'
 
 const primary =
   'block w-full rounded-xl bg-[#123d23] text-white font-bold text-center p-3 text-lg disabled:opacity-50'
+const choice =
+  'rounded-lg border border-[#42614b] font-semibold min-h-11 aria-pressed:bg-[#123d23] aria-pressed:text-white'
 const field = 'w-full rounded-lg border border-[#67776b] bg-white p-3 text-base'
 const page = 'font-sans max-w-lg mx-auto min-h-screen p-4 space-y-4 bg-[#fcf6e9] text-[#112d20] break-words'
 
@@ -76,7 +81,6 @@ function Players({
       {golfers.map((g, i) => (
         <div key={i} className="grid grid-cols-[1fr_5rem_auto] items-center gap-1">
           <div className="min-w-0">
-            {r.match && <small>Team {i < golfers.length / 2 ? 'A' : 'B'}</small>}
             {editing || g.id ? (
               <p>
                 {g.name} {g.id && <small>· Linked</small>}
@@ -121,6 +125,25 @@ function Players({
               ×
             </button>
           )}
+          {gameFormat(r) !== 'Individual' &&
+            (editing ? (
+              <small className="col-span-full">Team {teamOf(r, i)}</small>
+            ) : (
+              <div className="col-span-full grid grid-cols-2 gap-2 pb-3">
+                {(['A', 'B'] as const).map((team) => (
+                  <button
+                    type="button"
+                    key={team}
+                    className={choice}
+                    aria-label={'Team ' + team + ' for player ' + (i + 1)}
+                    aria-pressed={teamOf(r, i) === team}
+                    onClick={() => change(i, { team })}
+                  >
+                    Team {team}
+                  </button>
+                ))}
+              </div>
+            ))}
           {g.original !== undefined && g.index !== g.original && (
             <button
               type="button"
@@ -189,8 +212,10 @@ function Players({
       {r.handicap && (
         <p className="text-sm">
           Casual scoring. Round each index to whole strokes after halving for nine holes. Spread strokes
-          evenly across holes without tee ratings. {r.match && 'Play off the lowest allowance.'} Enter plus
-          indexes as negative numbers.
+          evenly across holes without tee ratings.{' '}
+          {gameFormat(r) === 'Scramble' &&
+            'Pairs get 35% of the lower allowance plus 15% of the higher. Solo players get their full allowance.'}{' '}
+          {r.match && 'Play off the lowest allowance.'} Enter plus indexes as negative numbers.
         </p>
       )}
     </fieldset>
@@ -200,6 +225,9 @@ function Players({
 function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }) {
   const [r, set] = useState(initial)
   const [loading, setLoading] = useState(false)
+  const format = gameFormat(r)
+  const teams = format !== 'Individual'
+  const issue = formatIssue(r)
   const duplicate = new Set(r.golfers.map((g) => g.name.trim().toLowerCase())).size !== r.golfers.length
   const mapped = courses.some((c) => c.name.toLowerCase() === r.course.trim().toLowerCase())
   return (
@@ -207,10 +235,16 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
       className={page}
       onSubmit={(e) => {
         e.preventDefault()
+        if (issue || loading) return
         start({
           ...r,
+          format,
           course: r.course.trim(),
-          golfers: r.golfers.map((g) => ({ ...g, name: g.name.trim() })),
+          golfers: r.golfers.map((g, i) => ({
+            ...g,
+            team: teams ? teamOf(r, i) : undefined,
+            name: g.name.trim(),
+          })),
           hole: holeNumbersFor(r.set)[0],
         })
       }}
@@ -259,15 +293,56 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
           </button>
         ))}
       </div>
-      <select
-        className={field}
-        aria-label="Format"
-        value={r.match ? 'match' : 'stroke'}
-        onChange={(e) => set({ ...r, match: e.target.value === 'match' })}
-      >
-        <option value="stroke">Individual stroke play</option>
-        <option value="match">Match play · Singles or best ball</option>
-      </select>
+      <fieldset className="space-y-3">
+        <legend className="font-serif text-2xl font-bold">Game</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {['No teams', 'Two teams'].map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              className={choice}
+              aria-pressed={teams === Boolean(i)}
+              onClick={() => set({ ...r, format: i ? (teams ? format : 'Best ball') : 'Individual' })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {teams && (
+          <div className="grid grid-cols-2 gap-2">
+            {(['Best ball', 'Scramble'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={choice}
+                aria-pressed={format === value}
+                onClick={() => set({ ...r, format: value })}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="text-sm">
+          {format === 'Scramble'
+            ? 'Pick the best shot each time. Enter one score per team.'
+            : teams
+              ? 'Everyone plays their own ball. The lowest score on each team counts on each hole.'
+              : 'Everyone plays their own ball and keeps an individual score.'}
+        </p>
+        <label className="block font-bold">
+          Scoring
+          <select
+            className={field + ' mt-1 font-normal'}
+            aria-label="Scoring"
+            value={r.match ? 'match' : 'stroke'}
+            onChange={(e) => set({ ...r, match: e.target.value === 'match' })}
+          >
+            <option value="stroke">Stroke play · Lowest total</option>
+            <option value="match">Match play · Most holes won</option>
+          </select>
+        </label>
+      </fieldset>
       <Players
         round={r}
         onBusy={setLoading}
@@ -275,7 +350,7 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
           set((current) => ({ ...current, golfers: value.golfers, handicap: value.handicap }))
         }
       />
-      {r.match && <p>Use two or four players. Enter teammates together.</p>}
+      {issue && <p role="status">{issue}</p>}
       {duplicate && <p>Give each player a distinct name.</p>}
       <p className="text-sm">
         One scorekeeper. This browser keeps your active round and last five results, including names and
@@ -284,11 +359,7 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
       <button
         className={primary}
         disabled={
-          loading ||
-          duplicate ||
-          !r.course.trim() ||
-          r.golfers.some((g) => !g.name.trim()) ||
-          (r.match && r.golfers.length % 2 !== 0)
+          loading || duplicate || !r.course.trim() || r.golfers.some((g) => !g.name.trim()) || Boolean(issue)
         }
       >
         Start round
@@ -298,21 +369,17 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
 }
 
 function Results({ round: r, replay }: { round: Round; replay: () => void }) {
-  const { title, ranked, par, knownPar, gap, played } = standings(r)
+  const { title, ranked, players, par, knownPar, gap, played } = standings(r)
   const [message, setMessage] = useState('')
   const [net, setNet] = useState(r.handicap)
   const rows = net ? ranked : [...ranked].sort((a, b) => a.gross - b.gross)
   const text = [
-    r.course + ' · ' + r.set,
+    r.course + ' · ' + r.set + ' · ' + gameFormat(r) + (r.match ? ' match play' : ' stroke play'),
     title,
     ...ranked.map(
       (g) =>
-        (r.match
-          ? r.golfers.findIndex((x) => x.name === g.name) < ranked.length / 2
-            ? 'A · '
-            : 'B · '
-          : '') +
         g.name +
+        (g.roster ? ' (' + g.roster + ')' : '') +
         ' ' +
         g.gross +
         (r.handicap ? ' (net ' + g.net + ')' : ''),
@@ -345,7 +412,7 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
       />
       <h2 className="font-serif font-bold text-2xl">{r.course}</h2>
       <p>
-        {r.set} · {played.length} played {knownPar && '· Par ' + par} ·{' '}
+        {r.set} · {played.length} played {knownPar && '· Par ' + par} · {gameFormat(r)} ·{' '}
         {r.match ? 'Match play' : 'Stroke play'} {r.handicap && '· Net result'}
       </p>
       {r.handicap && (
@@ -356,7 +423,7 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
       <table className="w-full text-left tabular-nums">
         <thead>
           <tr>
-            <th>Player</th>
+            <th>{gameFormat(r) === 'Individual' ? 'Player' : 'Team'}</th>
             <th>{net ? 'Net' : 'Gross'}</th>
             {knownPar && <th>To par</th>}
           </tr>
@@ -367,9 +434,8 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
             return (
               <tr key={g.name} className="border-t">
                 <td className="py-3 max-w-[10rem]">
-                  {r.match &&
-                    (r.golfers.findIndex((x) => x.name === g.name) < rows.length / 2 ? 'A · ' : 'B · ')}
                   {g.name}
+                  {g.roster && <small className="block">{g.roster}</small>}
                 </td>
                 <td>{total}</td>
                 {knownPar && <td>{total === par ? 'E' : (total > par ? '+' : '') + (total - par)}</td>}
@@ -385,8 +451,11 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
             <tr>
               <th>Hole</th>
               <th>Par</th>
-              {r.golfers.map((g) => (
-                <th key={g.name}>{g.name}</th>
+              {players.map((g, i) => (
+                <th key={g.name}>
+                  {gameFormat(r) === 'Best ball' && teamOf(r, i) + ' · '}
+                  {g.name}
+                </th>
               ))}
             </tr>
           </thead>
@@ -395,7 +464,7 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
               <tr key={h} className="border-t">
                 <td className="py-2">{h}</td>
                 <td>{r.pars[h] || '–'}</td>
-                {r.golfers.map((g, i) => (
+                {players.map((g, i) => (
                   <td key={g.name}>{r.scores[h][i]}</td>
                 ))}
               </tr>
@@ -491,15 +560,18 @@ function Play({ r, save, notice }: { r: Round; save: (r: Round | null) => void; 
                 ))}
               </select>
             </div>
-            <p className="text-sm">Gross strokes {r.handicap && '· Allowance shown'}</p>
+            <p className="text-sm">
+              {gameFormat(r)} · Gross strokes {r.handicap && '· Allowance shown'}
+            </p>
             {players.map((g, i) => {
               const value = r.scores[h]?.[i]
               const allowance = strokes(h, i)
               return (
                 <div className="club-row" key={g.name}>
                   <span>
-                    {r.match && (i < players.length / 2 ? 'A · ' : 'B · ')}
+                    {gameFormat(r) === 'Best ball' && teamOf(r, i) + ' · '}
                     {g.name}
+                    {g.roster && <small>{g.roster}</small>}
                     <small>
                       {g.gross} total{' '}
                       {r.handicap && '· Hcp ' + allowance + (value ? ' · Net ' + (value - allowance) : '')}
@@ -539,7 +611,9 @@ function Play({ r, save, notice }: { r: Round; save: (r: Round | null) => void; 
         ) : (
           <footer className="club-dock">
             <div>
-              <strong>{r.match ? 'Match play' : 'Stroke play'}</strong>
+              <strong>
+                {gameFormat(r)} · {r.match ? 'Match play' : 'Stroke play'}
+              </strong>
               <small>
                 {r.handicap ? 'Net' : 'Gross'} · {r.set}
               </small>
@@ -574,8 +648,11 @@ function Play({ r, save, notice }: { r: Round; save: (r: Round | null) => void; 
             <tr>
               <th>Hole</th>
               <th>Par</th>
-              {players.map((g) => (
-                <th key={g.name}>{g.name}</th>
+              {players.map((g, i) => (
+                <th key={g.name}>
+                  {gameFormat(r) === 'Best ball' && teamOf(r, i) + ' · '}
+                  {g.name}
+                </th>
               ))}
             </tr>
           </thead>
