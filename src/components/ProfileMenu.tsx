@@ -65,9 +65,13 @@ export function ProfileMenu() {
       aria-expanded={open}
       aria-haspopup="true"
       onClick={() => setOpen(value => !value)}
-      className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-[#FFF200] bg-white text-[#006747] font-bold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF200]"
+      className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#123d23] text-[#fbf7ee] font-sans text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a53d13]"
     >
-      {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <span aria-hidden="true">{session ? initials : '👤'}</span>}
+      {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <span aria-hidden="true">{session ? initials : (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+          <circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>
+        </svg>
+      )}</span>}
     </button>
 
     {open && <div role="group" aria-label="Ferda account" className="absolute right-0 top-14 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#e8e5d8] bg-[#FDF8E8] p-3 text-left text-[#19271f] shadow-xl">
@@ -77,7 +81,7 @@ export function ProfileMenu() {
           {profile?.email && <p className="text-xs text-gray-600 break-all">{profile.email}</p>}
         </div>
         <Link to="/profile" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-semibold hover:bg-white focus-visible:bg-white">My player profile</Link>
-        <Link to="/" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm hover:bg-white focus-visible:bg-white">My tournaments</Link>
+        <Link to="/tournaments" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm hover:bg-white focus-visible:bg-white">My tournaments</Link>
         <div className="border-t border-[#e8e5d8] pt-1">
           <button type="button" className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-white" onClick={() => { saveFerdaSession(null); setOpen(false) }}>Sign out</button>
         </div>

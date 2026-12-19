@@ -1,6 +1,6 @@
+import { FerdaHeader } from '../components/FerdaHeader'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ProfileMenu } from '../components/ProfileMenu'
 import { consumeAuthCallback, useFerdaSession } from '../lib/ferdaAuth'
 import { fetchTournament, fetchTournaments, type TournamentSummary } from '../lib/api'
 import { totalPoints } from '../lib/matchPlay'
@@ -49,25 +49,12 @@ export function Tournaments() {
   }, [])
 
   return (
-    <div className="ferda-hub min-h-screen" style={{ background: '#FDF8E8' }}>
-      <header
-        className="relative px-4 py-5 text-white"
-        style={{ background: 'linear-gradient(135deg, #004d34 0%, #006747 60%, #004d34 100%)' }}
-      >
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-widest font-body" style={{ color: '#FFF200', opacity: 0.85 }}>
-              A Tradition Unlike Any Other
-            </p>
-            <h1 className="font-serif italic text-2xl font-bold" style={{ color: '#FFF200' }}>Ferda Golf</h1>
-          </div>
-          <ProfileMenu />
-        </div>
-      </header>
+    <div className="ferda-hub min-h-screen" style={{ background: '#fbf7ee' }}>
+      <FerdaHeader account />
 
       <div className="ferda-hub-content px-4 py-6 max-w-md w-full mx-auto flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-serif text-xl font-bold text-[#19271f]">Tournaments</h2>
+          <h1 className="font-serif text-2xl font-bold text-[#123d23]">Tournaments</h1>
           <Link to="/new" className="ferda-event-action rounded-lg bg-[#006747] px-4 py-2.5 text-sm font-semibold text-white">+ New event</Link>
         </div>
 

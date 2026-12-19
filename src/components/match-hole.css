@@ -92,3 +92,11 @@
 .club-map .rf-map-yardage-hud>small { font:12px var(--ferda-ui,system-ui); }
 .club-header button:first-child { min-height:44px; }
 .club-header small { font-size:12px; }
+
+/* The playing surface stays utilitarian, even on branded screens. */
+.ferda-immersive-page .club-header,.club-hole,.club-hole .club-sheet h2,.club-hole .club-action,.club-hole .rf-compact-wind{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.club-row>span,.club-dock strong{overflow-wrap:anywhere}
+.club-row small{font-size:13px}
+.club-row button:not(.club-par):after{inset:4px;border-color:#64756b}
+.club-hole .club-sheet,.club-hole .club-dock,.club-hole .club-hole-nav{background:white}
+.club-hole .club-par{font-size:16px}
