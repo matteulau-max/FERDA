@@ -40,7 +40,7 @@ type Section = (typeof GROUPS)[number]['sections'][number]
 export function Setup() {
   const { slug } = useTournamentRoute()
   const { data, loading, error, refetch } = useTournament(API_URL, slug)
-  const [section, setSection] = useState<Section>('Teams')
+  const [section, setSection] = useState<Section>(() => new URLSearchParams(window.location.search).get('section') === 'players' ? 'Players' : 'Teams')
 
   if (loading) {
     return (

@@ -172,3 +172,41 @@ test('Ferda header connects the tournament hub and Clubhouse', async ({ page }, 
   await page.getByRole('button', { name: 'Open sign-in menu' }).click()
   await expect(page.getByRole('group', { name: 'Ferda account' })).toBeVisible()
 })
+
+for (const owner of [false, true]) {
+  test('Clubhouse timeline for ' + (owner ? 'owner' : 'player'), async ({ page }, info) => {
+    const slug = 'ferda-invitational-2027'
+    await page.addInitScript(() => sessionStorage.setItem('ferda-organizer-session', JSON.stringify({
+      access_token: 'mock', expires_at: Math.floor(Date.now()/1000)+3600,
+    })))
+    await page.route('**/api/exec?action=listTournaments', route => route.fulfill({json:{
+      tournaments:[{slug,name:'2027 Ferda Invitational',matchCount:0}],
+    }}))
+    await page.route('**/api/planning?*', route => route.fulfill({status:owner ? 204 : 403}))
+    let submitted = false
+    await page.route('**/api/questionnaire?view=mine', route => route.fulfill({json:{
+      response:submitted ? {playerName:'Sam'} : null,
+    }}))
+    await page.goto('/clubhouse')
+    await expect(page.getByText('Complete questionnaire', {exact:false})).toBeVisible()
+    await expect(page.getByRole('article')).toHaveCount(1)
+    const settings = page.getByRole('button',{name:'Owner settings'})
+    if (owner) {
+      await settings.click()
+      await expect(page.getByText('Manage players')).toHaveAttribute('href','/t/'+slug+'/setup?section=players')
+      await expect(page.getByText('Questionnaire results')).toHaveAttribute('href','/road-to-ferda/results')
+    } else {
+      await expect(settings).toHaveCount(0)
+    }
+    await info.attach(owner?'owner':'player',{body:await page.screenshot(),contentType:'image/png'})
+    if (owner) {
+      await page.keyboard.press('Escape')
+      await expect(settings).toHaveAttribute('aria-expanded','false')
+    }
+    submitted=true
+    await page.reload()
+    await expect(page.getByText('Submitted')).toBeVisible()
+    await expect(page.getByText('Up next')).toBeVisible()
+    await expect(page.getByText('Review or edit answers',{exact:false})).toBeVisible()
+  })
+}
