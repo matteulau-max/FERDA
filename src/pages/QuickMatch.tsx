@@ -1,3 +1,4 @@
+import { FerdaHeader } from '../components/FerdaHeader'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { QuickBanner } from '../components/QuickBanner'
@@ -24,7 +25,7 @@ const primary =
 const choice =
   'rounded-lg border border-[#42614b] font-semibold min-h-11 aria-pressed:bg-[#123d23] aria-pressed:text-white'
 const field = 'w-full rounded-lg border border-[#67776b] bg-white p-3 text-base'
-const page = 'font-sans max-w-lg mx-auto min-h-screen p-4 space-y-4 bg-[#fcf6e9] text-[#112d20] break-words'
+const page = 'font-sans max-w-lg mx-auto min-h-screen p-4 space-y-4 bg-[#fbf7ee] text-[#112d20] break-words'
 
 function Players({
   round: r,
@@ -249,9 +250,7 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
         })
       }}
     >
-      <Link to="/" className="block py-3 font-black">
-        ‹ FERDA
-      </Link>
+      <div className="-mx-4 -mt-4"><FerdaHeader /></div>
       <div className="flex justify-between items-center">
         <h1 className="font-serif text-4xl font-bold">Quick Match</h1>
         <img src="/buddies.webp" alt="" className="w-24" />
@@ -398,9 +397,7 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
   }
   return (
     <main className={page}>
-      <Link to="/" className="block py-3 font-black">
-        ‹ FERDA
-      </Link>
+      <div className="-mx-4 -mt-4"><FerdaHeader /></div>
       <h1 className="font-serif text-3xl font-bold">Round complete</h1>
       <QuickBanner
         title={ranked.length === 1 ? ranked[0].gross + ' strokes' : title}

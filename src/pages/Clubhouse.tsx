@@ -1,3 +1,4 @@
+import { FerdaHeader } from '../components/FerdaHeader'
 import { QuickBanner } from '../components/QuickBanner'
 import { readRound, recentRounds } from '../lib/quick'
 import { MyQuestionnaire } from '../components/MyQuestionnaire'
@@ -5,7 +6,6 @@ import { fetchTournament, fetchTournaments, type TournamentSummary } from '../li
 import { isHistoricalTournament } from '../lib/tournamentCompletion'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ProfileMenu } from '../components/ProfileMenu'
 import { consumeAuthCallback, useFerdaSession } from '../lib/ferdaAuth'
 import { questionnaireResultsPath, questionnaireTournament } from '../lib/questionnaire'
 import { HomeSignIn } from '../components/HomeSignIn'
@@ -41,13 +41,7 @@ export function Clubhouse() {
   }, [accessToken])
 
   return <div className="min-h-screen font-sans bg-[#fbf7ee] text-[#11392c] pb-8">
-    <header className="border-b border-[#ded8c9]">
-      <div className="max-w-lg mx-auto flex items-center justify-between p-4">
-        <span className="w-11" />
-        <span className="font-sans text-3xl font-black tracking-tight text-black">FERDA</span>
-        <ProfileMenu />
-      </div>
-    </header>
+    <FerdaHeader home account />
     <main className="max-w-lg mx-auto p-4 space-y-5">
       <h1 className="font-serif text-4xl font-bold">Clubhouse</h1>
       <ActiveEvents />

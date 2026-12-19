@@ -161,3 +161,14 @@ test('pick scramble partners and keep assignments on reload', async ({page},info
   await expect(page.getByText('Team A 1 up · Thru 1')).toBeVisible()
   await info.attach('team scoring',{body:await page.screenshot(),contentType:'image/png'})
 })
+
+test('Ferda header connects the tournament hub and Clubhouse', async ({ page }, info) => {
+  await page.goto('/tournaments')
+  await expect(page.getByRole('heading', { name: 'Tournaments', exact: true })).toBeVisible()
+  await expect(page.getByText('FERDA UI Review').first()).toBeVisible()
+  await info.attach('events', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.getByRole('link', { name: 'Back to Clubhouse' }).click()
+  await expect(page.getByRole('heading', { name: 'Clubhouse', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Open sign-in menu' }).click()
+  await expect(page.getByRole('group', { name: 'Ferda account' })).toBeVisible()
+})
