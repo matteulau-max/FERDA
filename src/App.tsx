@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { authConfig, saveFerdaSession } from './lib/ferdaAuth'
+import { authConfig, saveFerdaSession, useFerdaSession } from './lib/ferdaAuth'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Leaderboard } from './pages/Leaderboard'
 import { Scorecard } from './pages/Scorecard'
@@ -64,6 +64,7 @@ function PasswordRecovery({ token, invalid }: { token: string | null; invalid: b
 }
 
 export default function App() {
+  const loginId = useFerdaSession()?.loginId
   const [recovery] = useState(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1))
     const isRecovery = hash.get('type') === 'recovery'
@@ -74,15 +75,15 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Clubhouse />} />
-        <Route path="/tournaments" element={<Tournaments />} />
+        <Route path="/" element={<Clubhouse key={loginId} />} />
+        <Route path="/tournaments" element={<Tournaments key={loginId} />} />
         <Route path="/play" element={<QuickMatch />} />
-        <Route path="/clubhouse" element={<Clubhouse />} />
-        <Route path="/road-to-ferda" element={<RoadToFerda />} />
-        <Route path={questionnaireResultsPath} element={<QuestionnaireResults />} />
+        <Route path="/clubhouse" element={<Clubhouse key={loginId} />} />
+        <Route path="/road-to-ferda" element={<RoadToFerda key={loginId} />} />
+        <Route path={questionnaireResultsPath} element={<QuestionnaireResults key={loginId} />} />
         <Route path="/new" element={<NewTournament />} />
         <Route path="/history" element={<History />} />
-        <Route path="/profile" element={<PlayerProfile />} />
+        <Route path="/profile" element={<PlayerProfile key={loginId} />} />
         <Route path="/rangefinder" element={<RangefinderPage />} />
 
         {/* The default tournament — keeps existing links and bookmarks working.
@@ -95,9 +96,9 @@ export default function App() {
         <Route path="/t/:slug" element={<Leaderboard />} />
         <Route path="/t/:slug/manual" element={<Manual />} />
         <Route path="/t/:slug/setup" element={<Setup />} />
-        <Route path="/t/:slug/organizer" element={<Organizer />} />
+        <Route path="/t/:slug/organizer" element={<Organizer key={loginId} />} />
         <Route path="/t/:slug/info" element={<EventInfoPage />} />
-        <Route path="/t/:slug/register" element={<EventRegistration />} />
+        <Route path="/t/:slug/register" element={<EventRegistration key={loginId} />} />
         <Route path="/t/:slug/rangefinder" element={<RangefinderPage />} />
         <Route path="/t/:slug/match/:matchId" element={<Scorecard />} />
       </Routes>

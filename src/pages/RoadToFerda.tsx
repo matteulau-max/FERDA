@@ -22,7 +22,7 @@ export function RoadToFerda() {
     consumeAuthCallback()
   }, [])
 
-  if (session) return <MyQuestionnaire token={session.access_token}>
+  if (session) return <MyQuestionnaire loginId={session.loginId} token={session.access_token}>
     {saved => <Questionnaire accessToken={session.access_token} saved={saved} />}
   </MyQuestionnaire>
 
