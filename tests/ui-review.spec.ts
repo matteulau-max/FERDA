@@ -210,3 +210,54 @@ for (const owner of [false, true]) {
     await expect(page.getByText('Review or edit answers',{exact:false})).toBeVisible()
   })
 }
+
+test('members can browse, search and link a golfer with their index', async ({page},info)=>{
+  await page.addInitScript(()=>sessionStorage.setItem('ferda-organizer-session',JSON.stringify({
+    access_token:'member-example',expires_at:Math.floor(Date.now()/1000)+3600,
+  })))
+  await page.route('**/api/profile?view=members*',route=>{
+    const req=route.request()
+    const q=new URL(req.url()).searchParams.get('q') || ''
+    if(req.headers()['authorization']!=='Bearer member-example')return route.fulfill({status:401})
+    return route.fulfill({json:{members:[
+      {id:'1',name:'Sam Green',index:'12.4'},
+      {id:'2',name:'Alex Lee',index:null},
+      {id:'3',name:'Ferda member 801EDA',index:null}
+    ].filter(m=>m.name.toLowerCase().includes(q.toLowerCase())),more:false}})
+  })
+  await page.goto('/play')
+  await page.getByPlaceholder('Your name').fill('Matt')
+  await page.getByText('Find buddies').click()
+  await expect(page.getByText('Ferda member 801EDA')).toBeVisible()
+  await info.attach('members',{body:await page.screenshot({fullPage:true}),contentType:'image/png'})
+  await page.getByLabel('Search Ferda members').fill('sam')
+  await expect(page.getByText('Sam Green')).toBeVisible()
+  await expect(page.getByText('Alex Lee')).toHaveCount(0)
+  await page.getByText('Sam Green').click()
+  await expect(page.getByLabel('Index for player 2')).toHaveValue('12.4')
+  await page.getByText('Find buddies').click()
+  await expect(page.getByRole('button',{name:/Sam Green/})).toBeDisabled()
+})
+
+test('avatar accepts large camera photos and enforces the 20 MB cap', async ({page})=>{
+  await page.goto('/profile')
+  const result=await page.evaluate(async path=>{
+    const {prepareAvatar}=await import(path)
+    const canvas=document.createElement('canvas')
+    canvas.width=3000
+    canvas.height=2000
+    const jpg=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg'))
+    const photo=await prepareAvatar(new File([jpg!,new Uint8Array(5*1024*1024)],'large.jpg',{type:'image/jpeg'}))
+    const img=new Image()
+    img.src=URL.createObjectURL(photo)
+    await img.decode()
+    let error=''
+    try{await prepareAvatar(new File([new Uint8Array(20*1024*1024+1)],'large.jpg',{type:'image/jpeg'}))}
+    catch(e){error=String(e)}
+    return {size:photo.size,width:img.width,height:img.height,error}
+  },'/src/lib/avatar.ts')
+  expect(result.size).toBeLessThan(2*1024*1024)
+  expect(result.width).toBe(1024)
+  expect(result.height).toBe(683)
+  expect(result.error).toContain('20 MB')
+})

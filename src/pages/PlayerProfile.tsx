@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HomeSignIn } from '../components/HomeSignIn'
 import { consumeAuthCallback, useFerdaSession } from '../lib/ferdaAuth'
-import { avatarUrl, uploadAvatar } from '../lib/avatar'
+import { avatarHelp, avatarTypes, avatarUrl, uploadAvatar } from '../lib/avatar'
 
 type Profile = { full_name: string | null; phone: string | null; handicap_index: string | null; avatar_path: string | null; ghin_number: string | null }
 type ProfileResponse = { email: string; userId: string; profile: Profile | null }
@@ -92,8 +92,8 @@ export function PlayerProfile() {
           {avatarPath && avatarUrl(avatarPath) ? <img src={avatarUrl(avatarPath) || ''} alt="Current profile photo" className="w-20 h-20 rounded-full object-cover" /> :
             <div className="w-20 h-20 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center text-2xl" aria-hidden="true">{name.slice(0,1).toUpperCase() || '?'}</div>}
           <label className="text-sm flex-1">Profile picture (optional)
-            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile picture" className="block text-xs mt-2 w-full" onChange={e => setAvatarFile(e.target.files?.[0] || null)} />
-            <span className="text-xs text-gray-500 block mt-1">JPG, PNG or WebP, up to 2 MB. Publicly visible where your Ferda draft-board avatar appears.</span>
+            <input type="file" accept={avatarTypes} aria-label="Choose profile picture" className="block text-xs mt-2 w-full" onChange={e => setAvatarFile(e.target.files?.[0] || null)} />
+            <span className="text-xs text-gray-500 block mt-1">{avatarHelp}</span>
           </label>
         </div>
         <label className="text-sm block">Full name

@@ -1,3 +1,4 @@
+import { MemberSearch } from '../components/MemberSearch'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FerdaHeader } from '../components/FerdaHeader'
@@ -297,6 +298,7 @@ export function Clubhouse() {
             ))}
           </section>
         )}
+        {token && <MemberSearch token={token} />}
         <Link to="/new" className="inline-flex items-center min-h-11 text-sm font-semibold">
           + Create event
         </Link>
