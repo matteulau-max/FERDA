@@ -29,7 +29,7 @@ function questionnaireSharePage(): Plugin {
         this.emitFile({
           type: 'asset',
           fileName: 'road-to-ferda.html',
-          source: index.source.replace(/<title>[^<]*<\/title>/, metadata),
+          source: index.source.replace(/<!-- start link preview -->[\s\S]*?<!-- end link preview -->/, metadata),
         })
       },
     },
