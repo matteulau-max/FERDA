@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { QuestionnaireResponse } from '../lib/questionnaire'
 
 type Props = {
+  loginId?: string
   token: string
   children: (response: QuestionnaireResponse | null) => ReactNode
 }
 
 export function MyQuestionnaire(props: Props) {
-  return <PlayerResponse key={props.token} {...props} />
+  return <PlayerResponse key={props.loginId ?? props.token} {...props} />
 }
 
 function PlayerResponse({ token, children }: Props) {

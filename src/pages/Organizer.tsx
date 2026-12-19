@@ -1,3 +1,4 @@
+import { saveFerdaSession, useFerdaSession, type FerdaSession as Session } from '../lib/ferdaAuth'
 import { MemberSearch } from '../components/MemberSearch'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -14,19 +15,9 @@ type Schedule = { id: string; title: string; starts_at: string; location: string
 type Expense = { id: string; description: string; estimated_cents: string; actual_cents: string | null }
 type Registration = { id: string; full_name: string; email: string; phone: string; handicap_index: string; rsvp_status: string; avatar_path: string | null }
 type Planning = { registrations: Registration[]; tournament: { name: string }; tasks: Task[]; invitations: Invite[]; schedule: Schedule[]; expenses: Expense[]; payments: unknown[]; publications: { section: string; published_at: string }[] }
-type Session = { access_token: string; refresh_token: string; expires_at: number }
-const sessionKey = 'ferda-organizer-session'
-
-function loadSession(): Session | null {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(sessionKey) || 'null') as Session | null
-    return parsed && parsed.expires_at > Date.now() / 1000 + 30 ? parsed : null
-  } catch { return null }
-}
-
 export function Organizer() {
   const { slug } = useParams<{ slug: string }>()
-  const [session, setSession] = useState<Session | null>(loadSession)
+  const session = useFerdaSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'link'>('login')
@@ -42,21 +33,6 @@ export function Organizer() {
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showQuestionnaire, setShowQuestionnaire] = useState(false)
-
-  useEffect(() => {
-    // Supabase magic-link redirects return a session in the URL fragment.
-    // Consume it immediately so tokens do not remain in the address bar.
-    const hash = new URLSearchParams(window.location.hash.slice(1))
-    const access = hash.get('access_token')
-    const refresh = hash.get('refresh_token')
-    if (access && refresh && hash.get('token_type') === 'bearer') {
-      const expires = Number(hash.get('expires_in') || 3600)
-      const next = { access_token: access, refresh_token: refresh, expires_at: Math.floor(Date.now() / 1000) + expires }
-      sessionStorage.setItem(sessionKey, JSON.stringify(next))
-      setSession(next)
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    }
-  }, [])
 
   useEffect(() => {
     if (!session || !slug) return
@@ -107,8 +83,7 @@ export function Organizer() {
       if (!response.ok) throw new Error(body.msg || body.error_description || body.message || 'Authentication failed')
       if (body.access_token && body.refresh_token) {
         const next: Session = { access_token: body.access_token, refresh_token: body.refresh_token, expires_at: Math.floor(Date.now() / 1000) + Number(body.expires_in || 3600) }
-        sessionStorage.setItem(sessionKey, JSON.stringify(next))
-        setSession(next)
+        saveFerdaSession(next)
         setPassword('')
         setNotice('')
       } else {
@@ -191,7 +166,7 @@ export function Organizer() {
         </div>
         <a href="/reset-password" className="block text-sm underline text-[#006747]">Forgot password?</a>
       </section> : <>
-        <div className="flex justify-end"><button className="text-sm underline" onClick={() => { sessionStorage.removeItem(sessionKey); setSession(null); setData(null) }}>Sign out</button></div>
+        <div className="flex justify-end"><button className="text-sm underline" onClick={() => { saveFerdaSession(null); setData(null) }}>Sign out</button></div>
         {data ? <>
           {slug === questionnaireTournament && <Link className="inline-block rounded-lg border bg-white px-4 py-3 text-[#006747]" to={questionnaireResultsPath}>2027 questionnaire results</Link>}
           <div className="flex gap-2">

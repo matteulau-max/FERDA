@@ -62,7 +62,7 @@ export function EventRegistration() {
     }).catch(error => { if (alive) setNotice(error instanceof Error ? error.message : 'Registration unavailable') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [session, slug])
+  }, [session?.loginId, slug])
 
   async function save() {
     if (!slug || !session) return
