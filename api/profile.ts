@@ -3,7 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getPool } from './_lib/db'
 import { verifiedFerdaUser, validateProfileInput } from './_lib/verified-ferda-user'
 
-/** The global profile is private; avatars are intentionally shareable in Ferda draft boards. */
+/** Full profiles are private. The member view has a limited set of public fields. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'private, no-store')
   res.setHeader('Vary', 'Authorization')
@@ -12,6 +12,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await verifiedFerdaUser(req)
     if (!user) return res.status(401).json({ error: 'Verified sign-in required' })
     const pool = getPool()
+    if (req.method === 'GET' && req.query.view === 'members') {
+      const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0,120) : ''
+      const offset = Number(req.query.offset ?? 0)
+      if (!Number.isSafeInteger(offset) || offset < 0) return res.status(400).json({ error:'Invalid page' })
+      // Start with accounts so members without a player profile are included.
+      // Never derive a display name from an email address or phone number.
+      const { rows } = await pool.query(
+        `with accounts as (
+          select u.id, coalesce(nullif(trim(p.full_name),''),
+            nullif(trim(u.raw_user_meta_data->>'full_name'),''),
+            nullif(trim(u.raw_user_meta_data->>'name'),'')) as label,
+            p.handicap_index, p.avatar_path
+          from auth.users u left join public.player_profiles p on p.user_id=u.id
+          where u.deleted_at is null
+        ), members as (
+          select id, case when label is null or label like '%@%' or
+            length(regexp_replace(label,'[^0-9]','','g')) >= 5
+            then 'Ferda member ' || upper(left(id::text,6))
+            else left(label,120) end as name, handicap_index, avatar_path
+          from accounts
+        )
+        select id,name,handicap_index,avatar_path from members
+        where strpos(lower(name),lower($1))>0 order by lower(name),id limit 21 offset $2`,
+        [query,offset],
+      )
+      return res.status(200).json({
+        members:rows.slice(0,20).map(row=>({
+          id:row.id, name:row.name, index:row.handicap_index,
+          avatar:row.avatar_path?.startsWith(row.id+'/avatar.') ? row.avatar_path : null,
+          self:row.id===user.id,
+        })),
+        more:rows.length>20,
+      })
+    }
     // A short-lived capability shared explicitly by a profile owner.
     if (req.method === 'POST' && req.body?.action === 'buddy') {
       const sign = (payload: string) => createHmac('sha256', process.env.DATABASE_URL!)

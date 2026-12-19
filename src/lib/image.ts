@@ -61,7 +61,7 @@ export async function prepareScorecardPhoto(file: File): Promise<PreparedImage> 
  * `createImageBitmap` handles EXIF rotation and more formats where it exists;
  * the `<img>` path is the fallback for browsers that don't have it.
  */
-async function loadBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
+export async function loadBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {
     try {
       return await createImageBitmap(file)

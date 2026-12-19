@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { HomeSignIn } from '../components/HomeSignIn'
 import { consumeAuthCallback, useFerdaSession } from '../lib/ferdaAuth'
-import { avatarUrl, uploadAvatar } from '../lib/avatar'
+import { avatarHelp, avatarTypes, avatarUrl, uploadAvatar } from '../lib/avatar'
 
 type Registration = { full_name: string; email: string; phone: string; handicap_index: string; rsvp_status: string }
 type Profile = { full_name: string; phone: string; handicap_index: string; avatar_path: string | null; ghin_number: string | null }
@@ -126,10 +126,10 @@ export function EventRegistration() {
           <div className="flex items-center gap-3">
             {avatarPath && avatarUrl(avatarPath) ? <img alt="Your current avatar" src={avatarUrl(avatarPath) || ''} className="w-16 h-16 rounded-full object-cover" /> :
               <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 text-xl" aria-hidden="true">{name.slice(0,1).toUpperCase() || '?'}</div>}
-            <input aria-label="Upload profile picture" type="file" accept="image/jpeg,image/png,image/webp"
+            <input aria-label="Upload profile picture" type="file" accept={avatarTypes}
               className="text-xs min-w-0 max-w-[230px]" onChange={e => setAvatarFile(e.target.files?.[0] || null)} />
           </div>
-          <p className="text-xs text-gray-500">JPG, PNG or WebP up to 2 MB. Your photo may be visible on tournament draft boards.</p>
+          <p className="text-xs text-gray-500">{avatarHelp}</p>
         </div>
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold">Are you coming?</legend>

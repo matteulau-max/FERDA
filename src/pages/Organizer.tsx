@@ -1,3 +1,4 @@
+import { MemberSearch } from '../components/MemberSearch'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { avatarUrl } from '../lib/avatar'
@@ -231,6 +232,7 @@ export function Organizer() {
             <h2 className="font-semibold text-lg">Attendees</h2>
             {data.invitations.length === 0 ? <p className="text-sm text-gray-500">No invitations yet.</p> :
               data.invitations.map(item => <div key={item.id} className="flex items-center justify-between gap-2"><span className="text-sm">{item.invitee_name}</span><select aria-label={`RSVP for ${item.invitee_name}`} value={item.status} disabled={busy} onChange={event => void write('setRsvp', { id: item.id, status: event.target.value })} className="text-sm border rounded p-2"><option value="invited">Invited</option><option value="yes">Going</option><option value="maybe">Maybe</option><option value="no">Not going</option></select></div>)}
+            {session && <MemberSearch token={session.access_token} onPick={member=>setInvitee(member.name)} />}
             <div className="flex gap-2"><input aria-label="Invitee name" placeholder="Add attendee" value={invitee} onChange={e => setInvitee(e.target.value)} className="border rounded-lg p-3 min-w-0 flex-1" /><button disabled={busy || !invitee.trim()} onClick={async () => { if (await write('addInvitee', { name: invitee })) setInvitee('') }} className="bg-[#006747] text-white px-4 rounded-lg disabled:opacity-50">Add</button></div>
           </section>
           <section className="bg-white rounded-xl p-4 border space-y-2">

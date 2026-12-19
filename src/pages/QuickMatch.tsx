@@ -1,3 +1,4 @@
+import { MemberSearch } from '../components/MemberSearch'
 import { FerdaHeader } from '../components/FerdaHeader'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -46,6 +47,17 @@ function Players({
   function change(i: number, value: Partial<Golfer>) {
     update({ ...r, golfers: golfers.map((g, j) => (j === i ? { ...g, ...value } : g)) })
   }
+  function addLinked(name: string, id: string, index: string) {
+    setError('')
+    if (golfers.some((g) => g.name.trim().toLowerCase() === name.toLowerCase()))
+      name = name.slice(0, 100) + ' · ' + id.slice(0, 6)
+    if (golfers.some((g) => g.id === id)) return setError('Already playing.')
+    const entry = { name, id, index, original: index }
+    const empty = golfers.findIndex((g) => !g.name && !g.id)
+    if (empty >= 0) change(empty, entry)
+    else update({ ...r, golfers: [...golfers, entry] })
+    setCode('')
+  }
   async function link(own: boolean) {
     onBusy?.(true)
     setBusy(true)
@@ -61,12 +73,7 @@ function Players({
       const id = own ? data.userId : data.id
       const index = String((own ? data.profile?.handicap_index : data.index) ?? '')
       if (!name || !id) throw new Error('Save your Ferda profile first.')
-      if (golfers.some((g) => g.id === id)) throw new Error('Already playing.')
-      const entry = { name, id, index, original: index }
-      const empty = golfers.findIndex((g) => !g.name && !g.id)
-      if (empty >= 0) change(empty, entry)
-      else update({ ...r, golfers: [...golfers, entry] })
-      setCode('')
+      addLinked(name, id, index)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Try again.')
     } finally {
@@ -156,6 +163,13 @@ function Players({
           )}
         </div>
       ))}
+      {!editing && token && (golfers.length < 4 || golfers.some((g) => !g.name)) && (
+        <MemberSearch
+          token={token}
+          selected={golfers.flatMap((g) => (g.id ? [g.id] : []))}
+          onPick={(m) => addLinked(m.name, m.id, String(m.index ?? ''))}
+        />
+      )}
       {!editing && golfers.length < 4 && (
         <>
           <div className="flex justify-between">
@@ -174,7 +188,7 @@ function Players({
           </div>
           {token ? (
             <details>
-              <summary className="py-3 font-semibold cursor-pointer">Link a buddy</summary>
+              <summary className="py-3 font-semibold cursor-pointer">Use a buddy code</summary>
               <p>Ask for their code from Profile → Quick Match buddy code.</p>
               <input
                 aria-label="Buddy code"
@@ -250,7 +264,9 @@ function Setup({ initial, start }: { initial: Round; start: (r: Round) => void }
         })
       }}
     >
-      <div className="-mx-4 -mt-4"><FerdaHeader /></div>
+      <div className="-mx-4 -mt-4">
+        <FerdaHeader />
+      </div>
       <div className="flex justify-between items-center">
         <h1 className="font-serif text-4xl font-bold">Quick Match</h1>
         <img src="/buddies.webp" alt="" className="w-24" />
@@ -397,7 +413,9 @@ function Results({ round: r, replay }: { round: Round; replay: () => void }) {
   }
   return (
     <main className={page}>
-      <div className="-mx-4 -mt-4"><FerdaHeader /></div>
+      <div className="-mx-4 -mt-4">
+        <FerdaHeader />
+      </div>
       <h1 className="font-serif text-3xl font-bold">Round complete</h1>
       <QuickBanner
         title={ranked.length === 1 ? ranked[0].gross + ' strokes' : title}
