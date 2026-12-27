@@ -86,6 +86,7 @@ export function PlayerProfile() {
       <Link className="underline text-sm mt-2 inline-block" to="/">Back to Clubhouse</Link>
     </header>
     <main className="max-w-lg mx-auto p-4 space-y-4">
+      <Link to="/agents" className="block min-h-11 py-3 text-[#006747] font-semibold underline">Ask Ferda · Connected agents</Link>
       {!session ? <HomeSignIn returnPath="/profile" /> : <section className="bg-white border rounded-xl p-5 space-y-4">
         <p className="text-sm text-gray-600">Account email: {email || 'Loading…'}</p>
         <div className="flex items-center gap-4">

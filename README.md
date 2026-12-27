@@ -1,5 +1,7 @@
 # FERDA
 
+See [participant assistants](docs/agents.md) for in-app help, MCP, OAuth and REST access.
+
 Live golf tournament scoring — Ryder Cup–style team events with match play,
 best ball, scramble, and 2v1 formats, 9- or 18-hole rounds, USGA handicapping,
 live leaderboards, and payouts.
@@ -30,7 +32,7 @@ The unslugged routes are kept so links and bookmarks from the single-tournament
 era still resolve. The leaderboard is no longer among them: `/` lists all
 tournaments, so the default one lives at `/t/<slug>` like the rest.
 
-There is no sign-in, so the landing page is a public index — anyone with the
+Participant profiles use Supabase sign-in. The tournament index is public — anyone with the
 site URL can see and open every tournament on it.
 
 ### Setup actions
@@ -92,7 +94,7 @@ Those five are *the competition* — the minimum to score an event. A second row
 - **Wagers** — a buy-in per pool.
 - **Lodging** — off by default; switching it on adds a Lodging tab.
 
-There is no sign-in yet, so the tournament URL is the only way back to an
+Legacy scoring uses a share link. Bookmark the URL to return to an
 event and anyone holding it can enter scores. The setup page shows the link
 for that reason.
 
@@ -244,7 +246,7 @@ couple of US cents at the time of writing; check current
 2000px on the long edge before uploading, which keeps the print legible without
 paying for pixels nobody reads.
 
-Because there's no sign-in, anyone holding a tournament link can call this
+For legacy scorecard reads, anyone holding a tournament link can call this
 endpoint, so it's capped at **40 reads per tournament per UTC day**, counted in
 Postgres (`ai_usage`). A cap held in process memory would reset every time a
 serverless instance recycled and cap nothing. Requests rejected for a bad image
