@@ -34,6 +34,7 @@ export function Organizer() {
   const [data, setData] = useState<Planning | null>(null)
   const [task, setTask] = useState('')
   const [invitee, setInvitee] = useState('')
+  const [announcement, setAnnouncement] = useState('')
   const [scheduleTitle, setScheduleTitle] = useState('')
   const [scheduleDate, setScheduleDate] = useState('')
   const [expenseDescription, setExpenseDescription] = useState('')
@@ -238,6 +239,10 @@ export function Organizer() {
           <section className="bg-white rounded-xl p-4 border space-y-2">
             <div className="flex justify-between items-center gap-2"><h2 className="font-semibold text-lg">Itinerary</h2><Link to={`/t/${slug}/info`} className="text-sm underline text-[#006747]">Guest view</Link></div>
             <div className="flex items-center justify-between gap-3 bg-[#FDF8E8] p-3 rounded-lg"><div><p className="text-sm font-medium">Publish schedule to guests</p><p className="text-xs text-gray-600">Only items marked Public will appear.</p></div><input type="checkbox" aria-label="Publish schedule to guests" checked={data.publications.some(p => p.section === 'schedule')} disabled={busy} onChange={e => void write('publishSchedule', { published: e.target.checked })} className="w-5 h-5" /></div>
+            <label className="block">Public update
+              <textarea className="block w-full rounded-lg border p-3" maxLength={1000} placeholder="Venue, travel or other confirmed news" value={announcement} onChange={e => setAnnouncement(e.target.value)} />
+            </label>
+            <button disabled={busy || !announcement.trim()} className="min-h-11 rounded-lg bg-[#006747] text-white px-4 disabled:opacity-50" onClick={async () => { if (await write('announce', { message: announcement })) setAnnouncement('') }}>Publish to everyone</button>
             {data.schedule.length === 0 ? <p className="text-sm text-gray-500">No itinerary items yet.</p> :
               data.schedule.map(item => <div key={item.id} className="flex items-center justify-between gap-2 border-b pb-2"><div><p className="text-sm font-medium">{item.title}</p><p className="text-xs text-gray-500">{new Date(item.starts_at).toLocaleString()}</p></div><select aria-label={`Visibility for ${item.title}`} value={item.visibility} disabled={busy} onChange={e => void write('setScheduleVisibility', { id: item.id, visibility: e.target.value })} className="border rounded p-2 text-sm"><option value="draft">Draft</option><option value="published">Public</option></select></div>)}
             <input aria-label="Schedule title" placeholder="Event or tee time" value={scheduleTitle} onChange={e => setScheduleTitle(e.target.value)} className="border rounded-lg p-3 w-full" />

@@ -1,3 +1,4 @@
+import {Agents} from './pages/Agents'
 import { useEffect, useState } from 'react'
 import { authConfig, saveFerdaSession } from './lib/ferdaAuth'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
@@ -82,6 +83,7 @@ export default function App() {
         <Route path={questionnaireResultsPath} element={<QuestionnaireResults />} />
         <Route path="/new" element={<NewTournament />} />
         <Route path="/history" element={<History />} />
+        <Route path="/agents" element={<Agents />} />
         <Route path="/profile" element={<PlayerProfile />} />
         <Route path="/rangefinder" element={<RangefinderPage />} />
 

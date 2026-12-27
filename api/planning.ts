@@ -1,3 +1,4 @@
+import { eventHook } from './_lib/event-hook'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getPool } from './_lib/db'
 import { resolveTournament } from './_lib/tournament'
@@ -49,6 +50,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let result: { rows: Record<string, unknown>[]; rowCount: number | null }
     let action = ''
     switch (body.action) {
+      case 'announce': {
+        const message = str(body.message, 1000)
+        if (!message) return res.status(400).json({ error: 'Enter an announcement (up to 1000 characters)' })
+        result = await pool.query('insert into public.event_updates(tournament_id,message) values($1,$2) returning id,message,published_at', [tournament.id,message])
+        action = 'planning.announce'
+        break
+      }
       case 'createTask': {
         const title = str(body.title)
         if (!title) return res.status(400).json({ error: 'Task title must be 1–240 characters' })
@@ -117,6 +125,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (!result.rows[0]) return res.status(404).json({ error: 'Planning item not found' })
     await pool.query('insert into public.event_audit_log(tournament_id,actor_user_id,action) values($1,$2,$3)', [tournament.id,actorId,action])
+    if (action === 'planning.announce') await eventHook(slug, 'announcement')
+    if (action === 'planning.schedule.publish' || action === 'planning.schedule.unpublish') await eventHook(slug, 'schedule')
+    if (action === 'planning.schedule.visibility') {
+      const visible = await pool.query("select 1 from public.event_publications where tournament_id=$1 and section='schedule'", [tournament.id])
+      if (visible.rows.length) await eventHook(slug, 'schedule')
+    }
     return res.status(200).json({ item: result.rows[0], task: result.rows[0] })
   } catch (error) {
     if (error instanceof OrganizerAuthError) return res.status(error.status).json({ error: error.message })

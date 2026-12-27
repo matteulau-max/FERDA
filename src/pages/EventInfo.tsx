@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 type ScheduleItem = { title: string; starts_at: string; ends_at: string | null; location: string | null }
-type EventInfo = { name: string; publishedSections: string[]; schedule: ScheduleItem[] }
+type EventInfo = { updates?: { id:string; message:string; published_at:string }[]; name: string; publishedSections: string[]; schedule: ScheduleItem[] }
 
 export function EventInfoPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -30,6 +30,8 @@ export function EventInfoPage() {
       {!info && !error && <p className="text-gray-600">Loading event information…</p>}
       {info && <>
         <section className="bg-white rounded-xl border p-5">
+          <Link className="underline text-[#006747]" to={`/agents?t=${encodeURIComponent(slug || '')}`}>Ask Ferda</Link>
+          {info.updates?.map(item => <p key={item.id} className="my-3 break-words"><strong>{new Date(item.published_at).toLocaleDateString()}</strong> {item.message}</p>)}
           <h2 className="text-xl font-semibold">Your trip guide</h2>
           <p className="text-gray-600 text-sm mt-2">This page shows only details confirmed and published by the organizers. Check back for updates.</p>
         </section>
