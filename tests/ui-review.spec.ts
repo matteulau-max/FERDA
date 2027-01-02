@@ -261,3 +261,74 @@ test('avatar accepts large camera photos and enforces the 20 MB cap', async ({pa
   expect(result.height).toBe(683)
   expect(result.error).toContain('20 MB')
 })
+
+test('password login survives closing the tab and sign-out reaches other tabs', async ({ page, context }) => {
+  await page.route('**/mock-auth/auth/v1/token?grant_type=password', route => route.fulfill({
+    json: { access_token: 'example', refresh_token: 'first', expires_in: 3600 },
+  }))
+  await page.goto('/')
+  await page.getByLabel('Open sign-in menu').click()
+  const menu = page.getByRole('group', { name: 'Ferda account' })
+  await menu.getByLabel('Email').fill('test@example.org')
+  await menu.getByLabel('Password').fill('example-only')
+  await menu.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByLabel('Open player profile menu')).toBeVisible()
+  await page.close()
+  const home = await context.newPage()
+  await home.goto('/')
+  await home.getByLabel('Open player profile menu').click()
+  const organizer = await context.newPage()
+  await organizer.goto('/t/ui-review/organizer')
+  await organizer.getByRole('button', {name:'Sign out'}).click()
+  await expect(home.getByLabel('Open sign-in menu')).toBeVisible()
+  await home.reload()
+  await expect(home.getByLabel('Open sign-in menu')).toBeVisible()
+})
+
+test('expired session renews once across tabs and revoked sessions are cleared', async ({ page, context }) => {
+  let requests = 0
+  await context.route('**/mock-auth/auth/v1/token?grant_type=refresh_token', route => {
+    requests++
+    return route.request().postDataJSON().refresh_token === 'first'
+      ? route.fulfill({ json: { access_token:'renewed', refresh_token:'second', expires_in:3600 } })
+      : route.fulfill({ status:400, json:{error:'invalid_grant'} })
+  })
+  await page.goto('/#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  await expect(page.getByLabel('Open player profile menu')).toBeVisible()
+  await expect(page).toHaveURL(origin + '/')
+  const expire = () => page.evaluate(() => {
+    const key = 'ferda-organizer-session'
+    const session = JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key, JSON.stringify({...session, expires_at:1}))
+  })
+  await expire()
+  const other = await context.newPage()
+  await Promise.all([page.reload(),other.goto('/')])
+  for (const tab of [page,other]) await expect(tab.getByLabel('Open player profile menu')).toBeVisible()
+  expect(requests).toBe(1)
+  await other.close()
+  await expire()
+  await page.reload()
+  await expect(page.getByLabel('Open sign-in menu')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('ferda-organizer-session'))).toBeNull()
+})
+
+test('session refresh keeps unsaved profile edits', async ({ page }) => {
+  await page.route('**/api/profile', route => route.fulfill({json:{
+    userId:'example', email:'test@example.org', profile:{full_name:'Test Player'}
+  }}))
+  await page.route('**/mock-auth/auth/v1/token?grant_type=refresh_token', route =>
+    route.fulfill({json:{access_token:'renewed',refresh_token:'next',expires_in:3600}}))
+  await page.goto('/profile#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  const field = page.getByLabel('Full name')
+  await expect(field).toHaveValue('Test Player')
+  await field.fill('Unsaved edit')
+  await page.evaluate(() => {
+    const key = 'ferda-organizer-session'
+    const old = JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key,JSON.stringify({...old,expires_at:Date.now()/1000+45}))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ferda-organizer-session')!).access_token)).toBe('renewed')
+  await expect(field).toHaveValue('Unsaved edit')
+})

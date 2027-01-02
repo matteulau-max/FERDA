@@ -57,7 +57,7 @@ export function PlayerProfile() {
       }
     }).catch(error => { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : 'Could not load profile') })
     return () => controller.abort()
-  }, [session])
+  }, [session?.loginId])
 
   async function save() {
     if (!session) return
