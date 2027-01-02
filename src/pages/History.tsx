@@ -1,3 +1,5 @@
+import { CareerStats } from '../components/CareerStats'
+import type { TournamentData } from '../lib/types'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchTournament, fetchTournaments } from '../lib/api'
@@ -7,6 +9,7 @@ import { isHistoricalTournament } from '../lib/tournamentCompletion'
 const API_URL = import.meta.env.VITE_API_URL as string
 
 interface CompletedEvent {
+  data: TournamentData
   slug: string
   name: string
   createdAt: string
@@ -35,6 +38,7 @@ export function History() {
           const isArchive = summary.slug === 'ferda-invitational-2026'
           const points = isArchive ? null : totalPoints(data.sessions, data.players, data.courses)
           return {
+            data,
             slug: summary.slug,
             name: summary.name,
             createdAt: summary.createdAt,
@@ -71,6 +75,7 @@ export function History() {
         {loading && <p className="text-center text-sm text-gray-500">Loading completed events…</p>}
         {error && <p role="alert" className="text-center text-sm text-red-700">{error}</p>}
         {!loading && !error && events.length === 0 && <p className="text-center text-sm text-gray-500">No completed tournaments yet. Events appear here automatically when every match is final.</p>}
+        {events.length > 0 && <CareerStats events={events} />}
         {events.map(event => {
           const isArchive = event.slug === 'ferda-invitational-2026'
           const winner = isArchive ? '' : event.points1 === event.points2 ? 'Tie' : (event.points1 ?? 0) > (event.points2 ?? 0) ? event.team1 : event.team2

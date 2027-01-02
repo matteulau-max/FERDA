@@ -332,3 +332,57 @@ test('session refresh keeps unsaved profile edits', async ({ page }) => {
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ferda-organizer-session')!).access_token)).toBe('renewed')
   await expect(field).toHaveValue('Unsaved edit')
 })
+
+test('career records from settled archive matches', async ({page}, info) => {
+  const data = structuredClone(MOCK_TOURNAMENT)
+  data.sessions = [data.sessions[0]]
+  data.sessions[0].holeSet = 'Front 9'
+  data.sessions[0].useHandicap = false
+  data.sessions[0].matches = [data.sessions[0].matches[0]]
+  await page.route('**/api/exec?**getTournament**', route => route.fulfill({json:data}))
+  await page.route('**/api/exec?action=listTournaments', route => route.fulfill({json:{tournaments:[
+    {slug:'ferda-invitational-2026',name:'July Invitational',matchCount:1}
+  ]}}))
+  await page.goto('/history')
+  const picker = page.getByLabel('Choose golfer')
+  await picker.selectOption({label:'Matt'})
+  await expect(page.getByText('1 – 0 – 0',{exact:true}).first()).toBeVisible()
+  await expect(page.getByText('Head to head')).toBeVisible()
+  await expect(page.getByText('Jake',{exact:true}).last()).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.screenshot({path:info.outputPath('career.png'),fullPage:true})
+})
+
+test('questionnaire draft survives reload', async ({page}) => {
+  await page.route('**/api/questionnaire?view=mine',route=>route.fulfill({json:{response:null}}))
+  await page.goto('/road-to-ferda#access_token=a.eyJzdWIiOiIxIn0.z&refresh_token=first&token_type=bearer&expires_in=3600')
+  const choice = page.getByRole('radio',{name:'No',exact:true})
+  await choice.check()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  await page.reload()
+  await expect(choice).toBeChecked()
+})
+
+test('invite callback and RSVP changes survive reopening', async ({page}) => {
+  let status = ''
+  await page.route('**/api/register?t=invite', route => {
+    if (route.request().method()==='POST') status = route.request().postDataJSON().status
+    return route.fulfill({json:{tournament:{name:'Test Invitational'},email:'test@example.org',userId:'example',
+      profile:{full_name:'Test Player',phone:'5551234567',handicap_index:10},
+      registration:status ? {rsvp_status:status,handicap_index:10} : null}})
+  })
+  const url = '/t/invite/register'
+  await page.goto(url)
+  await expect(page.getByText('Join this tournament')).toBeVisible()
+  await page.goto(url+'#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  await page.reload()
+  for (const label of ['Going','Maybe','Not going']) {
+    const choice = page.getByRole('radio',{name:label,exact:true})
+    await choice.check()
+    await page.getByRole('button',{name:/Submit RSVP|Update RSVP/}).click()
+    await expect(page.getByText(/Your RSVP is saved/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Test Invitational')).toBeVisible()
+    await expect(choice).toBeChecked()
+  }
+})
