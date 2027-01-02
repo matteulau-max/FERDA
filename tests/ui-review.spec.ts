@@ -261,3 +261,128 @@ test('avatar accepts large camera photos and enforces the 20 MB cap', async ({pa
   expect(result.height).toBe(683)
   expect(result.error).toContain('20 MB')
 })
+
+test('password login survives closing the tab and sign-out reaches other tabs', async ({ page, context }) => {
+  await page.route('**/mock-auth/auth/v1/token?grant_type=password', route => route.fulfill({
+    json: { access_token: 'example', refresh_token: 'first', expires_in: 3600 },
+  }))
+  await page.goto('/')
+  await page.getByLabel('Open sign-in menu').click()
+  const menu = page.getByRole('group', { name: 'Ferda account' })
+  await menu.getByLabel('Email').fill('test@example.org')
+  await menu.getByLabel('Password').fill('example-only')
+  await menu.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByLabel('Open player profile menu')).toBeVisible()
+  await page.close()
+  const home = await context.newPage()
+  await home.goto('/')
+  await home.getByLabel('Open player profile menu').click()
+  const organizer = await context.newPage()
+  await organizer.goto('/t/ui-review/organizer')
+  await organizer.getByRole('button', {name:'Sign out'}).click()
+  await expect(home.getByLabel('Open sign-in menu')).toBeVisible()
+  await home.reload()
+  await expect(home.getByLabel('Open sign-in menu')).toBeVisible()
+})
+
+test('expired session renews once across tabs and revoked sessions are cleared', async ({ page, context }) => {
+  let requests = 0
+  await context.route('**/mock-auth/auth/v1/token?grant_type=refresh_token', route => {
+    requests++
+    return route.request().postDataJSON().refresh_token === 'first'
+      ? route.fulfill({ json: { access_token:'renewed', refresh_token:'second', expires_in:3600 } })
+      : route.fulfill({ status:400, json:{error:'invalid_grant'} })
+  })
+  await page.goto('/#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  await expect(page.getByLabel('Open player profile menu')).toBeVisible()
+  await expect(page).toHaveURL(origin + '/')
+  const expire = () => page.evaluate(() => {
+    const key = 'ferda-organizer-session'
+    const session = JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key, JSON.stringify({...session, expires_at:1}))
+  })
+  await expire()
+  const other = await context.newPage()
+  await Promise.all([page.reload(),other.goto('/')])
+  for (const tab of [page,other]) await expect(tab.getByLabel('Open player profile menu')).toBeVisible()
+  expect(requests).toBe(1)
+  await other.close()
+  await expire()
+  await page.reload()
+  await expect(page.getByLabel('Open sign-in menu')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('ferda-organizer-session'))).toBeNull()
+})
+
+test('session refresh keeps unsaved profile edits', async ({ page }) => {
+  await page.route('**/api/profile', route => route.fulfill({json:{
+    userId:'example', email:'test@example.org', profile:{full_name:'Test Player'}
+  }}))
+  await page.route('**/mock-auth/auth/v1/token?grant_type=refresh_token', route =>
+    route.fulfill({json:{access_token:'renewed',refresh_token:'next',expires_in:3600}}))
+  await page.goto('/profile#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  const field = page.getByLabel('Full name')
+  await expect(field).toHaveValue('Test Player')
+  await field.fill('Unsaved edit')
+  await page.evaluate(() => {
+    const key = 'ferda-organizer-session'
+    const old = JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key,JSON.stringify({...old,expires_at:Date.now()/1000+45}))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ferda-organizer-session')!).access_token)).toBe('renewed')
+  await expect(field).toHaveValue('Unsaved edit')
+})
+
+test('career records from settled archive matches', async ({page}, info) => {
+  const data = structuredClone(MOCK_TOURNAMENT)
+  data.sessions = [data.sessions[0]]
+  data.sessions[0].holeSet = 'Front 9'
+  data.sessions[0].useHandicap = false
+  data.sessions[0].matches = [data.sessions[0].matches[0]]
+  await page.route('**/api/exec?**getTournament**', route => route.fulfill({json:data}))
+  await page.route('**/api/exec?action=listTournaments', route => route.fulfill({json:{tournaments:[
+    {slug:'ferda-invitational-2026',name:'July Invitational',matchCount:1}
+  ]}}))
+  await page.goto('/history')
+  const picker = page.getByLabel('Choose golfer')
+  await picker.selectOption({label:'Matt'})
+  await expect(page.getByText('1 – 0 – 0',{exact:true}).first()).toBeVisible()
+  await expect(page.getByText('Head to head')).toBeVisible()
+  await expect(page.getByText('Jake',{exact:true}).last()).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.screenshot({path:info.outputPath('career.png'),fullPage:true})
+})
+
+test('questionnaire draft survives reload', async ({page}) => {
+  await page.route('**/api/questionnaire?view=mine',route=>route.fulfill({json:{response:null}}))
+  await page.goto('/road-to-ferda#access_token=a.eyJzdWIiOiIxIn0.z&refresh_token=first&token_type=bearer&expires_in=3600')
+  const choice = page.getByRole('radio',{name:'No',exact:true})
+  await choice.check()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  await page.reload()
+  await expect(choice).toBeChecked()
+})
+
+test('invite callback and RSVP changes survive reopening', async ({page}) => {
+  let status = ''
+  await page.route('**/api/register?t=invite', route => {
+    if (route.request().method()==='POST') status = route.request().postDataJSON().status
+    return route.fulfill({json:{tournament:{name:'Test Invitational'},email:'test@example.org',userId:'example',
+      profile:{full_name:'Test Player',phone:'5551234567',handicap_index:10},
+      registration:status ? {rsvp_status:status,handicap_index:10} : null}})
+  })
+  const url = '/t/invite/register'
+  await page.goto(url)
+  await expect(page.getByText('Join this tournament')).toBeVisible()
+  await page.goto(url+'#access_token=example&refresh_token=first&token_type=bearer&expires_in=3600')
+  await page.reload()
+  for (const label of ['Going','Maybe','Not going']) {
+    const choice = page.getByRole('radio',{name:label,exact:true})
+    await choice.check()
+    await page.getByRole('button',{name:/Submit RSVP|Update RSVP/}).click()
+    await expect(page.getByText(/Your RSVP is saved/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Test Invitational')).toBeVisible()
+    await expect(choice).toBeChecked()
+  }
+})
